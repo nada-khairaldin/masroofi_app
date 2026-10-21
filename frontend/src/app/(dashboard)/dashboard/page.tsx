@@ -57,12 +57,12 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* 4 Cards Skeleton */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* 4 Cards Skeleton (2-column on mobile) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="h-36 rounded-2xl border border-border bg-surface p-5 space-y-3"
+              className="h-28 sm:h-36 rounded-2xl border border-border bg-surface p-3 sm:p-5 space-y-2 sm:space-y-3"
             >
               <div className="flex justify-between items-center">
                 <div className="h-3.5 w-24 bg-surface-muted rounded" />
@@ -245,8 +245,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* 6. Four Authoritative Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* 6. Four Authoritative Summary Cards (2-column on mobile, 4-column on desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {/* Card 1: ميزانية الدورة */}
         <StatCard
           title="ميزانية الدورة"
@@ -259,11 +259,11 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setIsEditCycleModalOpen(true)}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-teal hover:underline py-1 px-2.5 rounded-lg bg-brand-teal/10 hover:bg-brand-teal/20 transition-colors touch-manipulation"
+                className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-brand-teal hover:underline py-0.5 sm:py-1 px-1.5 sm:px-2.5 rounded-lg bg-brand-teal/10 hover:bg-brand-teal/20 transition-colors touch-manipulation"
                 title="تعديل ميزانية هذه الدورة فقط"
               >
-                <Edit3 className="w-3 h-3" />
-                <span>تعديل الميزانية</span>
+                <Edit3 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                <span>تعديل</span>
               </button>
             ) : (
               <Badge variant="neutral" size="sm">

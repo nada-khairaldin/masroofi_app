@@ -291,7 +291,7 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
             <span className="text-xs font-semibold text-text-secondary block">
               خيارات شائعة وسريعة:
             </span>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
               {QUICK_DAYS.map((preset) => {
                 const isSelected = renewalDay === preset.day;
                 return (
@@ -301,9 +301,9 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
                     onClick={() => handleDayChange(preset.day)}
                     disabled={isSubmitting}
                     className={cn(
-                      "px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border",
+                      "px-2.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all border flex items-center justify-center text-center touch-manipulation active:scale-95",
                       isSelected
-                        ? "bg-brand-primary text-white border-brand-primary dark:bg-brand-teal dark:border-brand-teal shadow-sm"
+                        ? "bg-brand-primary text-white border-brand-primary dark:bg-brand-teal dark:border-brand-teal shadow-xs font-bold"
                         : "border-border bg-surface text-text-secondary hover:bg-surface-muted"
                     )}
                   >
@@ -416,7 +416,7 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
             <span className="text-xs font-semibold text-text-secondary block">
               مبالغ ميزانية شائعة وسريعة:
             </span>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-2">
               {QUICK_BUDGETS.map((amount) => {
                 const isSelected = defaultBudget === String(amount);
                 const curSymbol = CURRENCIES.find((c) => c.code === currency)?.symbol || "₪";
@@ -427,9 +427,9 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
                     onClick={() => setDefaultBudget(String(amount))}
                     disabled={isSubmitting}
                     className={cn(
-                      "px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border",
+                      "px-2.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all border flex items-center justify-center text-center touch-manipulation active:scale-95",
                       isSelected
-                        ? "bg-brand-teal text-white border-brand-teal shadow-sm"
+                        ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
                         : "border-border bg-surface text-text-secondary hover:bg-surface-muted"
                     )}
                   >

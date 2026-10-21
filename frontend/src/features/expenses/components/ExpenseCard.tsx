@@ -15,20 +15,26 @@ export interface ExpenseCardProps {
 
 export function ExpenseCard({ expense, onEdit, onDelete }: ExpenseCardProps) {
   return (
-    <div className="group relative flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-2xl border border-border bg-surface hover:border-brand-teal/40 dark:hover:border-brand-teal/30 hover:shadow-md transition-all gap-3.5">
-      {/* Left side: Category icon + details */}
-      <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+    <div className="group relative flex items-center justify-between p-3 sm:p-4 rounded-2xl border border-border bg-surface hover:border-brand-teal/40 dark:hover:border-brand-teal/30 hover:shadow-xs transition-all gap-2.5 sm:gap-4">
+      {/* Start: Category icon + details */}
+      <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
         <CategoryIcon
           iconName={expense.categoryIcon || "Receipt"}
           color={expense.categoryColor || "#16856B"}
-          size="md"
+          size="sm"
+          className="sm:w-10 sm:h-10 shrink-0"
         />
 
-        <div className="min-w-0 flex-1 space-y-1">
-          {/* Category name & date */}
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          {/* Main Description or Category Name */}
+          <p className="text-xs sm:text-sm font-bold text-text-primary truncate">
+            {expense.description || expense.categoryName}
+          </p>
+
+          {/* Category badge & date */}
+          <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] text-text-muted flex-wrap">
             <span
-              className="inline-flex items-center text-xs font-bold px-2 py-0.5 rounded-md"
+              className="inline-flex items-center font-semibold px-1.5 py-0.2 rounded-md"
               style={{
                 backgroundColor: `${expense.categoryColor || "#16856B"}15`,
                 color: expense.categoryColor || "#16856B",
@@ -37,55 +43,45 @@ export function ExpenseCard({ expense, onEdit, onDelete }: ExpenseCardProps) {
               {expense.categoryName}
             </span>
 
-            <span className="inline-flex items-center gap-1 text-[11px] text-text-muted">
-              <Calendar className="w-3 h-3 text-text-muted/70" />
+            <span>•</span>
+
+            <span className="inline-flex items-center gap-1 text-text-muted">
+              <Calendar className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-text-muted/70" />
               <span>{formatDate(expense.expenseDate || expense.date)}</span>
             </span>
           </div>
-
-          {/* Description */}
-          {expense.description ? (
-            <p className="text-xs text-text-secondary leading-relaxed break-words font-medium">
-              {expense.description}
-            </p>
-          ) : (
-            <p className="text-[11px] text-text-muted italic flex items-center gap-1">
-              <FileText className="w-3 h-3 opacity-50" />
-              <span>بدون وصف</span>
-            </p>
-          )}
         </div>
       </div>
 
-      {/* Right side: Amount + Actions */}
-      <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/50 shrink-0">
+      {/* End: Amount + Actions */}
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {/* Prominent Amount */}
-        <div className="text-start sm:text-end">
-          <span className="text-base sm:text-lg font-black text-brand-primary dark:text-foreground tracking-tight">
+        <div className="text-end">
+          <span className="text-sm sm:text-lg font-black text-brand-primary dark:text-foreground tracking-tight">
             {formatCurrency(expense.amount)}
           </span>
         </div>
 
-        {/* Action buttons (min touch target 44px) */}
-        <div className="flex items-center gap-1.5">
+        {/* Action buttons (compact on mobile, touch-friendly) */}
+        <div className="flex items-center gap-0.5 sm:gap-1">
           <button
             type="button"
             onClick={() => onEdit(expense)}
             aria-label={`تعديل مصروف ${expense.categoryName}`}
-            className="min-w-[44px] min-h-[44px] p-2.5 rounded-xl text-text-secondary hover:text-brand-teal hover:bg-brand-teal/10 active:scale-95 transition-all flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-text-muted hover:text-brand-teal hover:bg-brand-teal/10 active:scale-95 transition-all flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
             title="تعديل المصروف"
           >
-            <Edit2 className="w-4 h-4" />
+            <Edit2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
 
           <button
             type="button"
             onClick={() => onDelete(expense)}
             aria-label={`حذف مصروف ${expense.categoryName}`}
-            className="min-w-[44px] min-h-[44px] p-2.5 rounded-xl text-text-secondary hover:text-status-danger hover:bg-status-danger-bg active:scale-95 transition-all flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-danger"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-text-muted hover:text-status-danger hover:bg-status-danger-bg active:scale-95 transition-all flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-danger"
             title="حذف المصروف"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         </div>
       </div>

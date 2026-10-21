@@ -207,7 +207,7 @@ export function ExpensesToolbar({
             {/* 4. Min & Max Amount */}
             <div className="space-y-1">
               <label className="block text-[11px] font-bold text-text-secondary">
-                نطاق المبلغ (₪)
+                نطاق المبلغ
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -297,7 +297,7 @@ export function ExpensesToolbar({
           {(filters.minAmount !== undefined || filters.maxAmount !== undefined) && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-teal/10 text-brand-teal text-xs font-semibold">
               <span>
-                المبلغ: {filters.minAmount ?? 0} ₪ — {filters.maxAmount ?? "∞"} ₪
+                المبلغ: {filters.minAmount ?? 0} — {filters.maxAmount ?? "∞"}
               </span>
               <button
                 type="button"

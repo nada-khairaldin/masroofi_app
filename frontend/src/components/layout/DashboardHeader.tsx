@@ -23,7 +23,7 @@ export function DashboardHeader({ onOpenAddExpense }: DashboardHeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-20 h-16 border-b border-border bg-surface/90 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between transition-colors pt-safe">
+    <header className="sticky top-0 z-20 h-14 sm:h-16 border-b border-border bg-surface/90 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between transition-colors pt-safe">
       {/* Mobile Brand indicator */}
       <div className="flex items-center gap-2 lg:hidden">
         <Link href="/dashboard" className="flex items-center active:scale-95 transition-all">

@@ -26,7 +26,7 @@ export function MobileNav() {
 
   return (
     <nav
-      className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur-md border-t border-border pt-1.5 pb-safe px-2 transition-colors select-none shadow-lg"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/90 backdrop-blur-lg border-t border-border/80 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-2 transition-colors select-none shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)]"
       aria-label="شريط التنقل السفلي للهواتف"
     >
       <div className="flex items-center justify-around max-w-md mx-auto">

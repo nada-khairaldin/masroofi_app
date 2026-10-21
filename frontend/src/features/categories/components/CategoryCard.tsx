@@ -108,30 +108,31 @@ export function CategoryCard({
   return (
     <div
       className={cn(
-        "group relative flex flex-col justify-between p-4 sm:p-5 rounded-2xl border border-border bg-surface text-foreground shadow-sm hover:shadow-md hover:border-brand-teal/40 transition-all",
+        "group relative flex flex-col justify-between p-3.5 sm:p-5 rounded-2xl border border-border bg-surface text-foreground shadow-xs hover:shadow-sm hover:border-brand-teal/40 transition-all",
         status === "exceeded" && "border-status-danger/40 dark:border-status-danger/30"
       )}
     >
       {/* Top row: Category Icon + Title & Contextual Menu */}
       <div>
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-start justify-between gap-2.5 sm:gap-3 mb-2 sm:mb-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <CategoryIcon
               iconName={category.icon}
               color={category.color}
-              size="md"
+              size="sm"
+              className="sm:w-10 sm:h-10 shrink-0"
             />
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-brand-primary dark:text-foreground truncate">
+              <h3 className="text-xs sm:text-sm font-bold text-brand-primary dark:text-foreground truncate">
                 {category.name}
               </h3>
-              <div className="flex items-center gap-2 mt-0.5">
+              <div className="flex items-center gap-1.5 mt-0.5">
                 {typeof category.transactionCount === "number" ? (
-                  <span className="text-[11px] text-text-muted flex items-center gap-1">
-                    <Receipt className="w-3 h-3 text-text-muted" />
+                  <span className="text-[10px] sm:text-[11px] text-text-muted flex items-center gap-1">
+                    <Receipt className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-text-muted" />
                     <span>
                       {category.transactionCount > 0
-                        ? `${category.transactionCount} عملية`
+                        ? `${category.transactionCount} حركة`
                         : "لا توجد عمليات"}
                     </span>
                   </span>
@@ -211,12 +212,12 @@ export function CategoryCard({
       </div>
 
       {/* Middle & Bottom: Financial Figures & Progress */}
-      <div className="space-y-3 pt-2 border-t border-border-subtle/80 mt-auto">
+      <div className="space-y-2 sm:space-y-3 pt-2 border-t border-border-subtle/80 mt-auto">
         {/* Spending & Limit Numbers */}
         <div className="flex items-end justify-between gap-2">
           <div>
-            <div className="text-[11px] text-text-muted mb-0.5">الإنفاق الفعلي</div>
-            <div className="text-base font-extrabold tracking-tight text-brand-primary dark:text-foreground">
+            <div className="text-[10px] sm:text-[11px] text-text-muted mb-0.5">الإنفاق الفعلي</div>
+            <div className="text-sm sm:text-base font-extrabold tracking-tight text-brand-primary dark:text-foreground">
               {hasSpent ? formatCurrency(category.spent!) : (
                 <span className="text-text-muted text-xs font-normal">غير متوفر</span>
               )}
@@ -224,8 +225,8 @@ export function CategoryCard({
           </div>
 
           <div className="text-end">
-            <div className="text-[11px] text-text-muted mb-0.5">الحد المالي</div>
-            <div className="text-xs font-bold text-text-secondary">
+            <div className="text-[10px] sm:text-[11px] text-text-muted mb-0.5">الحد المالي</div>
+            <div className="text-[11px] sm:text-xs font-bold text-text-secondary">
               {hasLimit ? formatCurrency(category.limit!) : "بدون حد إنفاق"}
             </div>
           </div>
@@ -233,9 +234,9 @@ export function CategoryCard({
 
         {/* Progress Bar (Only when limit is configured) */}
         {hasLimit && percentage !== null ? (
-          <div className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-text-muted">
+          <div className="space-y-1 pt-0.5">
+            <div className="flex items-center justify-between text-[10px] sm:text-[11px]">
+              <span className="text-text-muted truncate max-w-[140px] sm:max-w-none">
                 {remainingData?.isExceeded ? (
                   <span className="text-status-danger font-semibold">
                     تجاوز بمقدار {formatCurrency(remainingData.amount)}
@@ -244,13 +245,13 @@ export function CategoryCard({
                   <span>المتبقي: {formatCurrency(remainingData?.amount ?? 0)}</span>
                 )}
               </span>
-              <span className="font-bold text-text-primary">
+              <span className="font-bold text-text-primary shrink-0">
                 {percentage.toFixed(1)}%
               </span>
             </div>
 
             {/* Visual Bar Container */}
-            <div className="w-full bg-surface-muted rounded-full h-2 overflow-hidden relative">
+            <div className="w-full bg-surface-muted rounded-full h-1.5 sm:h-2 overflow-hidden relative">
               <div
                 className={cn("h-full rounded-full transition-all duration-500", progressBgColor)}
                 style={{ width: `${Math.min(100, Math.max(0, percentage))}%` }}

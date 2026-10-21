@@ -74,21 +74,21 @@ export function SpendingChart({ data, periodLabel, currency }: SpendingChartProp
         </div>
       </CardHeader>
 
-      <CardContent className="flex-1 min-h-[280px] pt-2">
+      <CardContent className="flex-1 min-h-[210px] sm:min-h-[280px] pt-1 sm:pt-2">
         {!mounted ? (
-          <div className="w-full h-[280px] rounded-xl bg-surface-muted/50 animate-pulse flex items-center justify-center text-xs text-text-muted">
+          <div className="w-full h-[210px] sm:h-[280px] rounded-xl bg-surface-muted/50 animate-pulse flex items-center justify-center text-xs text-text-muted">
             جاري تهيئة الرسم البياني...
           </div>
         ) : data.length === 0 ? (
-          <div className="w-full h-[280px] rounded-xl border border-dashed border-border bg-surface-muted/20 flex flex-col items-center justify-center p-6 text-center space-y-2">
-            <BarChart3 className="w-8 h-8 text-text-muted opacity-50" />
+          <div className="w-full h-[210px] sm:h-[280px] rounded-xl border border-dashed border-border bg-surface-muted/20 flex flex-col items-center justify-center p-4 sm:p-6 text-center space-y-1.5 sm:space-y-2">
+            <BarChart3 className="w-7 h-7 sm:w-8 sm:h-8 text-text-muted opacity-50" />
             <p className="text-xs font-bold text-text-primary">لا توجد حركات إنفاق لعرضها بالرسم البياني</p>
-            <p className="text-[11px] text-text-muted max-w-xs">
+            <p className="text-[10px] sm:text-[11px] text-text-muted max-w-xs">
               ستظهر وتيرة إنفاقك وتوزيع المصروفات هنا تلقائيًا فور تسجيل أي حركة مالية في هذه الدورة.
             </p>
           </div>
         ) : (
-          <div className="w-full h-[280px]">
+          <div className="w-full h-[210px] sm:h-[280px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={data}

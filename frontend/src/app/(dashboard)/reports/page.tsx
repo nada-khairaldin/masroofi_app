@@ -142,9 +142,9 @@ export default function ReportsPage() {
       {/* Loading Skeleton */}
       {isReportLoading && !report && (
         <div className="space-y-6 animate-pulse">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-28 rounded-2xl bg-surface-muted/60 border border-border" />
+              <div key={i} className="h-24 sm:h-28 rounded-2xl bg-surface-muted/60 border border-border" />
             ))}
           </div>
           <div className="h-44 rounded-2xl bg-surface-muted/60 border border-border" />

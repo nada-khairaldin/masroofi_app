@@ -227,7 +227,7 @@ export default function CategoriesPage() {
             }}
           />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
             {filteredCategories.map((category) => (
               <CategoryCard
                 key={category.id}
