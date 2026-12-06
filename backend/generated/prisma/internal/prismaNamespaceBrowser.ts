@@ -56,7 +56,8 @@ export const ModelName = {
   BudgetCycle: 'BudgetCycle',
   Category: 'Category',
   CategoryBudget: 'CategoryBudget',
-  Expense: 'Expense'
+  Expense: 'Expense',
+  IdempotencyKey: 'IdempotencyKey'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -153,6 +154,21 @@ export const ExpenseScalarFieldEnum = {
 } as const
 
 export type ExpenseScalarFieldEnum = (typeof ExpenseScalarFieldEnum)[keyof typeof ExpenseScalarFieldEnum]
+
+
+export const IdempotencyKeyScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  key: 'key',
+  resourceType: 'resourceType',
+  resourceId: 'resourceId',
+  payloadHash: 'payloadHash',
+  response: 'response',
+  statusCode: 'statusCode',
+  createdAt: 'createdAt'
+} as const
+
+export type IdempotencyKeyScalarFieldEnum = (typeof IdempotencyKeyScalarFieldEnum)[keyof typeof IdempotencyKeyScalarFieldEnum]
 
 
 export const SortOrder = {

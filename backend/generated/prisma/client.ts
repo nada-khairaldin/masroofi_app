@@ -71,3 +71,8 @@ export type CategoryBudget = Prisma.CategoryBudgetModel
  * 
  */
 export type Expense = Prisma.ExpenseModel
+/**
+ * Model IdempotencyKey
+ * 
+ */
+export type IdempotencyKey = Prisma.IdempotencyKeyModel

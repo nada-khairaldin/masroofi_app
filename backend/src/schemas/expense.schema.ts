@@ -7,6 +7,7 @@ export const createExpenseSchema = z
     description: z.string().trim().max(800).nullable().optional(),
     date: z.coerce.date().optional(),
     expenseDate: z.coerce.date().optional(),
+    idempotencyKey: z.string().trim().max(128).optional(),
   })
   .transform((data) => ({
     ...data,
@@ -22,9 +23,13 @@ export const updateExpenseSchema = z
     description: z.string().trim().max(800).nullable().optional(),
     date: z.coerce.date().optional(),
     expenseDate: z.coerce.date().optional(),
+    expectedUpdatedAt: z.coerce.date().optional(),
   })
-  .refine((data) => Object.keys(data).length > 0, {
-    message: "At least one field must be provided",
+  .refine((data) => {
+    const { expectedUpdatedAt, ...fields } = data;
+    return Object.keys(fields).length > 0;
+  }, {
+    message: "At least one editable field must be provided",
   });
 
 export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>;

@@ -64,7 +64,13 @@ export async function getExpenseById(req: Request, res: Response) {
 export async function createExpense(req: Request, res: Response) {
   const userId = getUserId(req);
   const input = req.body as CreateExpenseInput;
-  const expense = await addExpense(userId, input);
+  const headerKey = req.headers["idempotency-key"] || req.headers["x-idempotency-key"];
+  const idempotencyKey =
+    typeof headerKey === "string" && headerKey.trim() !== ""
+      ? headerKey.trim()
+      : input.idempotencyKey;
+
+  const expense = await addExpense(userId, input, idempotencyKey);
 
   res.status(201).json(expense);
 }

@@ -20,6 +20,7 @@ model User {
   budgetCycles BudgetCycle[]
   categories   Category[]
   expenses     Expense[]
+  idempotencyKeys IdempotencyKey[]
 }
 
 model UserSettings {
@@ -103,4 +104,21 @@ model Expense {
   @@index([userId, expenseDate])
   @@index([budgetCycleId, expenseDate])
   @@index([categoryId])
+}
+
+model IdempotencyKey {
+  id           String   @id @default(cuid())
+  userId       String
+  key          String
+  resourceType String   @default("expense")
+  resourceId   String
+  payloadHash  String
+  response     String   @db.Text
+  statusCode   Int      @default(201)
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId, createdAt])
 }
