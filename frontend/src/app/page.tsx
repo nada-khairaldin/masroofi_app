@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { Logo } from "@/components/shared/Logo";
+import { MasroofiIntro } from "@/components/intro/MasroofiIntro";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { useAuth } from "@/features/auth/AuthContext";
 import {
@@ -19,7 +20,9 @@ export default function HomePage() {
   const { user, isAuthenticated, isLoading } = useAuth();
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground transition-colors selection:bg-brand-teal selection:text-white">
+    <>
+      <MasroofiIntro />
+      <div className="min-h-screen flex flex-col bg-background text-foreground transition-colors selection:bg-brand-teal selection:text-white">
       {/* Header */}
       <header className="border-b border-border bg-surface/80 backdrop-blur sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -157,5 +160,6 @@ export default function HomePage() {
         <p>جميع الحقوق محفوظة © 2026 — {siteConfig.name} ({siteConfig.nameEn})</p>
       </footer>
     </div>
+    </>
   );
 }
