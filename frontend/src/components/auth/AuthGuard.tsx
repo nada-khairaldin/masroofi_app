@@ -3,6 +3,8 @@
 import * as React from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthContext";
+import { useLocale } from "@/features/i18n/localeStore";
+import { COMMON_COPY } from "@/features/i18n/translations/common";
 import { Logo } from "@/components/shared/Logo";
 import { Loader2 } from "lucide-react";
 
@@ -20,6 +22,8 @@ export function AuthGuard({
   guestOnly = false,
 }: AuthGuardProps) {
   const { user, isAuthenticated, isLoading } = useAuth();
+  const { locale } = useLocale();
+  const t = COMMON_COPY[locale];
   const router = useRouter();
   const pathname = usePathname();
 
@@ -87,7 +91,7 @@ export function AuthGuard({
             <Logo variant="horizontal" size="lg" />
             <div className="flex items-center gap-2 text-xs text-text-muted mt-2">
               <Loader2 className="w-4 h-4 animate-spin text-brand-teal" />
-              <span>جاري التحقق من بيانات الجلسة...</span>
+              <span>{t.authGuard.verifyingSession}</span>
             </div>
           </div>
         </div>

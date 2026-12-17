@@ -1,14 +1,21 @@
+"use client";
+
 import * as React from "react";
 import Link from "next/link";
 import { Logo } from "@/components/shared/Logo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
-import { siteConfig } from "@/config/site";
+import { LocaleToggle } from "@/components/shared/LocaleToggle";
+import { useLocale } from "@/features/i18n/localeStore";
+import { AUTH_COPY } from "@/features/i18n/translations/auth";
 
 export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { locale } = useLocale();
+  const copy = AUTH_COPY[locale].layout;
+
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground transition-colors selection:bg-brand-teal selection:text-white">
       {/* Auth Header */}
@@ -17,7 +24,8 @@ export default function AuthLayout({
           <Link href="/" className="flex items-center group">
             <Logo variant="horizontal" size="md" />
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <LocaleToggle className="h-9 rounded-lg" />
             <ThemeToggle />
           </div>
         </div>
@@ -40,9 +48,7 @@ export default function AuthLayout({
 
       {/* Auth Footer */}
       <footer className="border-t border-border py-4 text-center text-xs text-text-muted">
-        <p>
-          جميع الحقوق محفوظة © 2026 — {siteConfig.name} ({siteConfig.nameEn})
-        </p>
+        <p>{copy.footerCopyright}</p>
       </footer>
     </div>
   );

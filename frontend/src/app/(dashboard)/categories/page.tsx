@@ -3,6 +3,8 @@
 import * as React from "react";
 import { CategoryItem, SpendingLimitFilter, CategorySortOption } from "@/features/categories/types";
 import { useCategories } from "@/features/categories/useCategories";
+import { useLocale } from "@/features/i18n/localeStore";
+import { CATEGORIES_COPY } from "@/features/i18n/translations/categories";
 import {
   computeCategoriesSummary,
   filterAndSortCategories,
@@ -20,6 +22,9 @@ import { CheckCircle2, AlertCircle, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function CategoriesPage() {
+  const { locale } = useLocale();
+  const t = CATEGORIES_COPY[locale].page;
+
   const {
     categories,
     isLoading,
@@ -85,7 +90,7 @@ export default function CategoriesPage() {
           limit: data.limit,
           monthlyLimit: data.limit,
         });
-        showToast(`تم تحديث بيانات تصنيف "${data.name}" بنجاح.`);
+        showToast(t.toastUpdated(data.name));
       } else {
         await createCategory({
           name: data.name,
@@ -95,10 +100,10 @@ export default function CategoriesPage() {
           limit: data.limit,
           monthlyLimit: data.limit,
         });
-        showToast(`تمت إضافة تصنيف "${data.name}" بنجاح.`);
+        showToast(t.toastCreated(data.name));
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "تعذر حفظ بيانات التصنيف";
+      const message = err instanceof Error ? err.message : t.saveErrorFallback;
       showToast(message, "error");
       throw err;
     }
@@ -114,11 +119,11 @@ export default function CategoriesPage() {
       const catName = categories.find((c) => c.id === categoryId)?.name ?? "";
       showToast(
         newLimit !== null
-          ? `تم تحديث سقف ميزانية "${catName}" بنجاح.`
-          : `تم إلغاء سقف ميزانية "${catName}".`
+          ? t.limitUpdated(catName)
+          : t.limitRemoved(catName)
       );
     } catch (err) {
-      const message = err instanceof Error ? err.message : "تعذر تحديث سقف الميزانية";
+      const message = err instanceof Error ? err.message : t.limitErrorFallback;
       showToast(message, "error");
       throw err;
     }
@@ -129,9 +134,9 @@ export default function CategoriesPage() {
     try {
       const target = categories.find((c) => c.id === categoryId);
       await deleteCategory(categoryId);
-      showToast(`تم حذف تصنيف "${target?.name ?? ""}".`);
+      showToast(t.deleted(target?.name ?? ""));
     } catch (err) {
-      const message = err instanceof Error ? err.message : "تعذر حذف التصنيف";
+      const message = err instanceof Error ? err.message : t.deleteErrorFallback;
       showToast(message, "error");
       throw err;
     }
@@ -254,12 +259,10 @@ export default function CategoriesPage() {
       <div className="p-4 rounded-2xl border border-border bg-surface-muted/30 text-xs text-text-secondary flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Info className="w-4 h-4 text-brand-teal shrink-0" />
-          <span>
-            حدود الإنفاق تتيح لكِ التنبيه الاستباقي عند استهلاك 85% أو أكثر من الميزانية الشهرية المحددة للتصنيف.
-          </span>
+          <span>{t.proactiveNotice}</span>
         </div>
         <span className="text-[11px] font-semibold text-text-muted shrink-0">
-          إدارة التصنيفات
+          {t.manageLabel}
         </span>
       </div>
 

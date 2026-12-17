@@ -22,6 +22,8 @@ import type {
   SupportedCurrency,
 } from "./types";
 import { ApiClientError } from "@/lib/api/client";
+import { getLocaleSnapshot } from "@/features/i18n/localeStore";
+import { AUTH_COPY } from "@/features/i18n/translations/auth";
 
 export interface AuthContextValue {
   user: User | null;
@@ -109,7 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (input: BudgetSetupInput): Promise<UserSettings> => {
       const currentToken = token || getStoredToken();
       if (!currentToken) {
-        throw new Error("يجب تسجيل الدخول لإتمام إعداد الميزانية");
+        throw new Error(AUTH_COPY[getLocaleSnapshot()].contextErrors.loginRequiredSetup);
       }
 
       const updatedSettings = await updateBudgetSetupApi(input, currentToken);
@@ -135,7 +137,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (defaultBudgetAmount: number): Promise<UserSettings> => {
       const currentToken = token || getStoredToken();
       if (!currentToken) {
-        throw new Error("يجب تسجيل الدخول لتحديث الميزانية");
+        throw new Error(AUTH_COPY[getLocaleSnapshot()].contextErrors.loginRequiredBudget);
       }
 
       const updatedSettings = await updateBudgetSetupApi(
@@ -165,7 +167,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (input: { name: string }): Promise<User> => {
       const currentToken = token || getStoredToken();
       if (!currentToken) {
-        throw new Error("يجب تسجيل الدخول لتحديث البيانات");
+        throw new Error(AUTH_COPY[getLocaleSnapshot()].contextErrors.loginRequiredProfile);
       }
 
       const updatedUser = await updateProfileApi(input, currentToken);

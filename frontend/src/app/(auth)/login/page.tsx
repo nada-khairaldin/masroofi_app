@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/features/auth/AuthContext";
-import { loginFormSchema, type LoginFormValues } from "@/features/auth/schemas";
+import { createLoginFormSchema, type LoginFormValues } from "@/features/auth/schemas";
+import { useLocale } from "@/features/i18n/localeStore";
+import { AUTH_COPY } from "@/features/i18n/translations/auth";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { ApiClientError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
@@ -19,15 +21,21 @@ import {
   Loader2,
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   ShieldCheck,
 } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
   const { user, isAuthenticated, isLoading, login } = useAuth();
+  const { locale, isRtl } = useLocale();
+  const t = AUTH_COPY[locale].login;
+  const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
 
   const [showPassword, setShowPassword] = React.useState(false);
   const [serverError, setServerError] = React.useState<string | null>(null);
+
+  const schema = React.useMemo(() => createLoginFormSchema(locale), [locale]);
 
   const getRedirectTarget = React.useCallback(() => {
     if (typeof window === "undefined") return "/dashboard";
@@ -51,7 +59,7 @@ export default function LoginPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginFormSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       email: "",
       password: "",
@@ -79,7 +87,7 @@ export default function LoginPage() {
       } else if (err instanceof Error) {
         setServerError(err.message);
       } else {
-        setServerError("تعذر تسجيل الدخول، يرجى المحاولة لاحقاً");
+        setServerError(t.fallbackError);
       }
     }
   };
@@ -90,15 +98,15 @@ export default function LoginPage() {
         <CardHeader className="space-y-2 pb-4 text-center sm:text-start">
           <div className="flex items-center justify-between">
             <CardTitle className="text-xl sm:text-2xl font-black text-brand-primary dark:text-foreground">
-              تسجيل الدخول
+              {t.title}
             </CardTitle>
             <div className="hidden sm:flex items-center gap-1.5 text-xs text-brand-teal font-semibold bg-brand-teal-light dark:bg-brand-teal/20 px-2.5 py-1 rounded-lg">
               <ShieldCheck className="w-4 h-4" />
-              <span>حساب آمن</span>
+              <span>{t.secureBadge}</span>
             </div>
           </div>
           <CardDescription className="text-xs sm:text-sm text-text-secondary">
-            أهلاً بك مجدداً في مصروفي! أدخل بيانات حسابك للمتابعة إلى لوحة التحكم
+            {t.subtitle}
           </CardDescription>
         </CardHeader>
 
@@ -121,7 +129,7 @@ export default function LoginPage() {
                 htmlFor="email-input"
                 className="block text-xs font-bold text-text-primary"
               >
-                البريد الإلكتروني <span className="text-status-danger">*</span>
+                {t.emailLabel} <span className="text-status-danger">*</span>
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none text-text-muted">
@@ -155,7 +163,7 @@ export default function LoginPage() {
                   htmlFor="password-input"
                   className="block text-xs font-bold text-text-primary"
                 >
-                  كلمة المرور <span className="text-status-danger">*</span>
+                  {t.passwordLabel} <span className="text-status-danger">*</span>
                 </label>
               </div>
               <div className="relative">
@@ -178,8 +186,8 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   tabIndex={-1}
-                  className="absolute inset-y-0 end-0 flex items-center pe-3 text-text-muted hover:text-text-primary transition-colors"
-                  aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                  className="absolute inset-y-0 end-0 flex items-center pe-3 text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                  aria-label={showPassword ? t.hidePassword : t.showPassword}
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -200,7 +208,7 @@ export default function LoginPage() {
               type="submit"
               disabled={isSubmitting}
               className={cn(
-                "w-full mt-2 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-xs text-white transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-teal focus:ring-offset-2",
+                "w-full mt-2 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-xs text-white transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-teal focus:ring-offset-2 cursor-pointer",
                 isSubmitting
                   ? "bg-brand-primary/80 cursor-not-allowed opacity-80"
                   : "bg-brand-primary hover:bg-brand-primary-hover active:scale-[0.99]"
@@ -209,12 +217,12 @@ export default function LoginPage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>جاري تسجيل الدخول...</span>
+                  <span>{t.submitting}</span>
                 </>
               ) : (
                 <>
                   <LogIn className="w-4 h-4" />
-                  <span>تسجيل الدخول</span>
+                  <span>{t.submit}</span>
                 </>
               )}
             </button>
@@ -223,13 +231,13 @@ export default function LoginPage() {
           {/* Registration Switch Link */}
           <div className="pt-4 border-t border-border text-center">
             <p className="text-xs text-text-secondary">
-              ليس لديك حساب على مصروفي بعد؟{" "}
+              {t.noAccount}{" "}
               <Link
                 href="/register"
                 className="font-bold text-brand-teal hover:underline inline-flex items-center gap-1 ms-1"
               >
-                <span>إنشاء حساب جديد</span>
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>{t.createAccount}</span>
+                <ArrowIcon className="w-3.5 h-3.5" />
               </Link>
             </p>
           </div>

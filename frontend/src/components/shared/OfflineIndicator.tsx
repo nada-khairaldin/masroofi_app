@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { WifiOff } from "lucide-react";
+import { useLocale } from "@/features/i18n/localeStore";
+import { COMMON_COPY } from "@/features/i18n/translations/common";
 
 function getSnapshot() {
   return typeof navigator !== "undefined" ? !navigator.onLine : false;
@@ -22,6 +24,8 @@ function subscribe(callback: () => void) {
 
 export function OfflineIndicator() {
   const isOffline = React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const { locale } = useLocale();
+  const t = COMMON_COPY[locale];
 
   if (!isOffline) return null;
 
@@ -33,10 +37,10 @@ export function OfflineIndicator() {
     >
       <div className="flex items-center gap-2">
         <WifiOff className="w-4 h-4 text-brand-gold shrink-0 animate-pulse" />
-        <span>أنت تعمل في وضع عدم الاتصال حالياً.</span>
+        <span>{t.offline.message}</span>
       </div>
       <span className="text-[10px] text-text-muted bg-white/10 px-2 py-0.5 rounded-md">
-        غير متصل
+        {t.offline.badge}
       </span>
     </div>
   );

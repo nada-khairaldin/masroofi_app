@@ -14,6 +14,8 @@ import { useTheme } from "next-themes";
 import { DailySpendingPoint } from "@/features/dashboard/types";
 import { formatCurrency } from "@/lib/formatters/formatCurrency";
 import { getCurrencyConfig } from "@/config/currency";
+import { useLocale } from "@/features/i18n/localeStore";
+import { DASHBOARD_COPY } from "@/features/i18n/translations/dashboard";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { BarChart3 } from "lucide-react";
 
@@ -47,6 +49,8 @@ function CustomTooltip({ active, payload, label, currency }: CustomTooltipProps)
 
 export function SpendingChart({ data, periodLabel, currency }: SpendingChartProps) {
   const { resolvedTheme } = useTheme();
+  const { locale } = useLocale();
+  const t = DASHBOARD_COPY[locale].spendingChart;
   const mounted = React.useSyncExternalStore(
     () => () => {},
     () => true,
@@ -58,7 +62,7 @@ export function SpendingChart({ data, periodLabel, currency }: SpendingChartProp
   const gridColor = isDark ? "#23354E" : "#E2E8F0";
   const axisColor = isDark ? "#94A3B8" : "#5A6A80";
 
-  const currencyCfg = getCurrencyConfig(currency);
+  const currencyCfg = getCurrencyConfig(currency, locale);
 
   return (
     <Card className="h-full flex flex-col justify-between">
@@ -66,10 +70,10 @@ export function SpendingChart({ data, periodLabel, currency }: SpendingChartProp
         <div>
           <CardTitle className="flex items-center gap-2 text-base">
             <BarChart3 className="w-4 h-4 text-brand-teal" />
-            <span>توزيع الإنفاق اليومي</span>
+            <span>{t.title}</span>
           </CardTitle>
           <CardDescription className="text-xs">
-            متابعة وتيرة المصروفات اليومية خلال {periodLabel}
+            {t.subtitlePrefix}{periodLabel}
           </CardDescription>
         </div>
       </CardHeader>
@@ -77,18 +81,18 @@ export function SpendingChart({ data, periodLabel, currency }: SpendingChartProp
       <CardContent className="flex-1 min-h-[210px] sm:min-h-[280px] pt-1 sm:pt-2">
         {!mounted ? (
           <div className="w-full h-[210px] sm:h-[280px] rounded-xl bg-surface-muted/50 animate-pulse flex items-center justify-center text-xs text-text-muted">
-            جاري تهيئة الرسم البياني...
+            {t.initializing}
           </div>
         ) : data.length === 0 ? (
           <div className="w-full h-[210px] sm:h-[280px] rounded-xl border border-dashed border-border bg-surface-muted/20 flex flex-col items-center justify-center p-4 sm:p-6 text-center space-y-1.5 sm:space-y-2">
             <BarChart3 className="w-7 h-7 sm:w-8 sm:h-8 text-text-muted opacity-50" />
-            <p className="text-xs font-bold text-text-primary">لا توجد حركات إنفاق لعرضها بالرسم البياني</p>
+            <p className="text-xs font-bold text-text-primary">{t.emptyTitle}</p>
             <p className="text-[10px] sm:text-[11px] text-text-muted max-w-xs">
-              ستظهر وتيرة إنفاقك وتوزيع المصروفات هنا تلقائيًا فور تسجيل أي حركة مالية في هذه الدورة.
+              {t.emptyDesc}
             </p>
           </div>
         ) : (
-          <div className="w-full h-[210px] sm:h-[280px]">
+          <div className="w-full h-[210px] sm:h-[280px]" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={data}

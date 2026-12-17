@@ -21,6 +21,8 @@ import {
 import { CategoryIcon } from "./CategoryIcon";
 import { Badge } from "@/components/ui/Badge";
 import { formatCurrency } from "@/lib/formatters/formatCurrency";
+import { useLocale } from "@/features/i18n/localeStore";
+import { CATEGORIES_COPY } from "@/features/i18n/translations/categories";
 import { cn } from "@/lib/utils";
 
 export interface CategoryCardProps {
@@ -36,10 +38,11 @@ export function CategoryCard({
   onEditLimit,
   onDelete,
 }: CategoryCardProps) {
+  const { locale } = useLocale();
+  const t = CATEGORIES_COPY[locale].card;
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   const menuRef = React.useRef<HTMLDivElement>(null);
 
-  // Close contextual menu on click outside
   React.useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -60,7 +63,6 @@ export function CategoryCard({
   const percentage = calculateSpendingPercentage(category.spent, category.limit);
   const remainingData = getCategoryRemaining(category.spent, category.limit);
 
-  // Determine status badge and progress bar styling
   let statusBadge = null;
   let progressBgColor = "bg-brand-teal";
 
@@ -68,13 +70,13 @@ export function CategoryCard({
     statusBadge = (
       <Badge variant="neutral" size="sm">
         <HelpCircle className="w-3 h-3 me-1 inline-block" />
-        غير متوفر
+        {t.unavailable}
       </Badge>
     );
   } else if (!hasLimit) {
     statusBadge = (
       <Badge variant="neutral" size="sm">
-        بدون حد إنفاق
+        {t.noLimit}
       </Badge>
     );
   } else if (status === "exceeded") {
@@ -82,25 +84,23 @@ export function CategoryCard({
     statusBadge = (
       <Badge variant="danger" size="sm" dot>
         <AlertCircle className="w-3 h-3 me-1 inline-block" />
-        تجاوز الحد ({percentage?.toFixed(0)}%)
+        {t.exceeded((percentage ?? 0).toFixed(0))}
       </Badge>
     );
   } else if (status === "warning") {
-    // 85% to 100% - critical or warning, but not exceeded!
     progressBgColor = percentage && percentage >= 95 ? "bg-status-danger" : "bg-status-warning";
     statusBadge = (
       <Badge variant="warning" size="sm" dot>
         <AlertTriangle className="w-3 h-3 me-1 inline-block" />
-        اقترب من الحد ({percentage?.toFixed(0)}%)
+        {t.approaching((percentage ?? 0).toFixed(0))}
       </Badge>
     );
   } else {
-    // normal (< 85%)
     progressBgColor = "bg-brand-teal";
     statusBadge = (
       <Badge variant="success" size="sm">
         <CheckCircle2 className="w-3 h-3 me-1 inline-block" />
-        ضمن الحد ({percentage?.toFixed(0)}%)
+        {t.normal((percentage ?? 0).toFixed(0))}
       </Badge>
     );
   }
@@ -132,8 +132,8 @@ export function CategoryCard({
                     <Receipt className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-text-muted" />
                     <span>
                       {category.transactionCount > 0
-                        ? `${category.transactionCount} حركة`
-                        : "لا توجد عمليات"}
+                        ? t.transactionsCount(category.transactionCount)
+                        : t.noTransactions}
                     </span>
                   </span>
                 ) : null}
@@ -141,14 +141,13 @@ export function CategoryCard({
             </div>
           </div>
 
-          {/* Contextual Actions Menu */}
           <div className="relative shrink-0" ref={menuRef}>
             <button
               type="button"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-text-muted hover:text-foreground hover:bg-surface-muted active:scale-95 transition-all focus:outline-none focus:ring-2 focus:ring-brand-teal"
+              className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-text-muted hover:text-foreground hover:bg-surface-muted active:scale-95 transition-all focus:outline-none focus:ring-2 focus:ring-brand-teal cursor-pointer"
               aria-expanded={isMenuOpen}
-              aria-label={`خيارات تصنيف ${category.name}`}
+              aria-label={t.menuAria(category.name)}
             >
               <MoreVertical className="w-4 h-4" />
             </button>
@@ -164,11 +163,11 @@ export function CategoryCard({
                     setIsMenuOpen(false);
                     onEdit(category);
                   }}
-                  className="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold text-text-primary hover:bg-surface-muted rounded-xl transition-colors text-start active:bg-surface-muted/80"
+                  className="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold text-text-primary hover:bg-surface-muted rounded-xl transition-colors text-start active:bg-surface-muted/80 cursor-pointer"
                   role="menuitem"
                 >
                   <Pencil className="w-4 h-4 text-brand-teal" />
-                  <span>تعديل التصنيف</span>
+                  <span>{t.editCategory}</span>
                 </button>
 
                 <button
@@ -177,11 +176,11 @@ export function CategoryCard({
                     setIsMenuOpen(false);
                     onEditLimit(category);
                   }}
-                  className="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold text-text-primary hover:bg-surface-muted rounded-xl transition-colors text-start active:bg-surface-muted/80"
+                  className="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold text-text-primary hover:bg-surface-muted rounded-xl transition-colors text-start active:bg-surface-muted/80 cursor-pointer"
                   role="menuitem"
                 >
                   <Sliders className="w-4 h-4 text-brand-gold" />
-                  <span>تعديل حد الإنفاق</span>
+                  <span>{t.editLimit}</span>
                 </button>
 
                 <div className="my-1 border-t border-border-subtle" />
@@ -192,18 +191,17 @@ export function CategoryCard({
                     setIsMenuOpen(false);
                     onDelete(category);
                   }}
-                  className="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold text-status-danger hover:bg-status-danger-bg rounded-xl transition-colors text-start active:bg-status-danger-bg/80"
+                  className="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold text-status-danger hover:bg-status-danger-bg rounded-xl transition-colors text-start active:bg-status-danger-bg/80 cursor-pointer"
                   role="menuitem"
                 >
                   <Trash2 className="w-4 h-4" />
-                  <span>حذف التصنيف</span>
+                  <span>{t.deleteCategory}</span>
                 </button>
               </div>
             )}
           </div>
         </div>
 
-        {/* Short Description */}
         {category.description && (
           <p className="text-xs text-text-secondary leading-relaxed mb-4 line-clamp-2">
             {category.description}
@@ -211,38 +209,35 @@ export function CategoryCard({
         )}
       </div>
 
-      {/* Middle & Bottom: Financial Figures & Progress */}
       <div className="space-y-2 sm:space-y-3 pt-2 border-t border-border-subtle/80 mt-auto">
-        {/* Spending & Limit Numbers */}
         <div className="flex items-end justify-between gap-2">
           <div>
-            <div className="text-[10px] sm:text-[11px] text-text-muted mb-0.5">الإنفاق الفعلي</div>
+            <div className="text-[10px] sm:text-[11px] text-text-muted mb-0.5">{t.actualSpent}</div>
             <div className="text-sm sm:text-base font-extrabold tracking-tight text-brand-primary dark:text-foreground">
               {hasSpent ? formatCurrency(category.spent!) : (
-                <span className="text-text-muted text-xs font-normal">غير متوفر</span>
+                <span className="text-text-muted text-xs font-normal">{t.unavailable}</span>
               )}
             </div>
           </div>
 
           <div className="text-end">
-            <div className="text-[10px] sm:text-[11px] text-text-muted mb-0.5">الحد المالي</div>
+            <div className="text-[10px] sm:text-[11px] text-text-muted mb-0.5">{t.financialLimit}</div>
             <div className="text-[11px] sm:text-xs font-bold text-text-secondary">
-              {hasLimit ? formatCurrency(category.limit!) : "بدون حد إنفاق"}
+              {hasLimit ? formatCurrency(category.limit!) : t.noLimit}
             </div>
           </div>
         </div>
 
-        {/* Progress Bar (Only when limit is configured) */}
         {hasLimit && percentage !== null ? (
           <div className="space-y-1 pt-0.5">
             <div className="flex items-center justify-between text-[10px] sm:text-[11px]">
               <span className="text-text-muted truncate max-w-[140px] sm:max-w-none">
                 {remainingData?.isExceeded ? (
                   <span className="text-status-danger font-semibold">
-                    تجاوز بمقدار {formatCurrency(remainingData.amount)}
+                    {t.exceededBy(formatCurrency(remainingData.amount))}
                   </span>
                 ) : (
-                  <span>المتبقي: {formatCurrency(remainingData?.amount ?? 0)}</span>
+                  <span>{t.remaining(formatCurrency(remainingData?.amount ?? 0))}</span>
                 )}
               </span>
               <span className="font-bold text-text-primary shrink-0">
@@ -250,7 +245,6 @@ export function CategoryCard({
               </span>
             </div>
 
-            {/* Visual Bar Container */}
             <div className="w-full bg-surface-muted rounded-full h-1.5 sm:h-2 overflow-hidden relative">
               <div
                 className={cn("h-full rounded-full transition-all duration-500", progressBgColor)}
@@ -259,15 +253,14 @@ export function CategoryCard({
                 aria-valuenow={Math.round(percentage)}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label={`نسبة استهلاك ميزانية تصنيف ${category.name}`}
+                aria-label={t.progressAria(category.name)}
               />
             </div>
           </div>
         ) : null}
 
-        {/* Status Badge */}
         <div className="flex items-center justify-between pt-1">
-          <span className="text-[11px] text-text-muted">حالة الميزانية:</span>
+          <span className="text-[11px] text-text-muted">{t.budgetStatus}</span>
           <div>{statusBadge}</div>
         </div>
       </div>

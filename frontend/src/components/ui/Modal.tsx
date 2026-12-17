@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { X } from "lucide-react";
+import { useLocale } from "@/features/i18n/localeStore";
+import { COMMON_COPY } from "@/features/i18n/translations/common";
 import { cn } from "@/lib/utils";
 
 export interface ModalProps {
@@ -21,6 +23,8 @@ export function Modal({
   children,
   className,
 }: ModalProps) {
+  const { locale } = useLocale();
+  const closeLabel = COMMON_COPY[locale].modal.close;
   React.useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -87,7 +91,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl text-text-muted hover:text-foreground hover:bg-surface-muted flex items-center justify-center active:scale-95 transition-all focus:outline-none focus:ring-2 focus:ring-brand-teal shrink-0"
-            aria-label="إغلاق النافذة"
+            aria-label={closeLabel}
           >
             <X className="w-4 h-4" />
           </button>

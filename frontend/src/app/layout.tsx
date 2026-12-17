@@ -34,18 +34,18 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: `${siteConfig.name} — إدارة المصروفات والميزانية الشخصية`,
-    template: `%s | ${siteConfig.name}`,
+    default: `${siteConfig.nameEn} — Personal Expense & Monthly Budget Manager`,
+    template: `%s | ${siteConfig.nameEn}`,
   },
   description: siteConfig.description,
-  applicationName: siteConfig.name,
+  applicationName: siteConfig.nameEn,
   authors: [{ name: siteConfig.nameEn }],
-  keywords: ["مصروفي", "إدارة المصروفات", "الميزانية الشخصية", "تتبع المصاريف", "Masroofi", "Expense Manager", "PWA"],
+  keywords: ["Masrofi", "Expense Manager", "Personal Budget", "Expense Tracker", "PWA", "مصروفي", "إدارة المصروفات"],
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "مصروفي",
+    title: "Masrofi",
   },
   formatDetection: {
     telephone: false,
@@ -63,8 +63,8 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="ar"
-      dir="rtl"
+      lang="en"
+      dir="ltr"
       suppressHydrationWarning
       className={`${cairo.variable} ${plusJakarta.variable}`}
     >

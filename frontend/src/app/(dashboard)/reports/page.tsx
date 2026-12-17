@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertCircle, RefreshCw, Layers } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { useFinancialReport, useReportBudgetCycles } from "@/features/reports/useReports";
+import { useLocale } from "@/features/i18n/localeStore";
+import { REPORTS_COPY } from "@/features/i18n/translations/reports";
 import type { ReportPeriod, ReportQueryParams } from "@/features/reports/types";
 import { ReportHeader } from "@/features/reports/components/ReportHeader";
 import { ReportPeriodSelector } from "@/features/reports/components/ReportPeriodSelector";
@@ -16,6 +18,9 @@ import { ReportExpensesList } from "@/features/reports/components/ReportExpenses
 import { Card, CardContent } from "@/components/ui/Card";
 
 export default function ReportsPage() {
+  const { locale } = useLocale();
+  const copy = REPORTS_COPY[locale].page;
+
   const [params, setParams] = useState<ReportQueryParams>({
     period: "current_cycle",
     sortBy: "date",
@@ -82,7 +87,7 @@ export default function ReportsPage() {
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
       {/* Page Header */}
       <ReportHeader
-        periodLabel={report?.periodLabel ?? "التقارير المالية"}
+        periodLabel={report?.periodLabel ?? copy.fallbackLabel}
         startDate={report?.startDate}
         endDate={report?.endDate}
         currency={report?.currency}
@@ -121,9 +126,9 @@ export default function ReportsPage() {
             <div className="flex items-center gap-3 text-danger-700 dark:text-danger-300">
               <AlertCircle className="w-6 h-6 shrink-0" />
               <div>
-                <h3 className="font-bold text-sm">تعذر تحميل بيانات التقرير</h3>
+                <h3 className="font-bold text-sm">{copy.errorTitle}</h3>
                 <p className="text-xs mt-0.5 opacity-90">
-                  {error?.message || "حدث خطأ غير متوقع أثناء الاتصال بالخادم."}
+                  {error?.message || copy.errorFallback}
                 </p>
               </div>
             </div>
@@ -133,7 +138,7 @@ export default function ReportsPage() {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-danger-600 text-white text-xs font-semibold hover:bg-danger-700 transition-colors min-h-[44px]"
             >
               <RefreshCw className="w-4 h-4" />
-              <span>إعادة المحاولة</span>
+              <span>{copy.retry}</span>
             </button>
           </CardContent>
         </Card>

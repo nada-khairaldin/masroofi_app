@@ -3,6 +3,9 @@
 import * as React from "react";
 import { Modal } from "@/components/ui/Modal";
 import { useAuth } from "@/features/auth/AuthContext";
+import { useLocale } from "@/features/i18n/localeStore";
+import { DASHBOARD_COPY } from "@/features/i18n/translations/dashboard";
+import { getCurrencySymbol } from "@/config/currency";
 import { Loader2, CheckCircle2, AlertCircle, Info, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +25,8 @@ function EditDefaultBudgetModalContent({
   onSuccess?: (newAmount: number) => void;
 }) {
   const { user, updateDefaultBudget } = useAuth();
+  const { locale } = useLocale();
+  const t = DASHBOARD_COPY[locale].editDefaultModal;
   const [amount, setAmount] = React.useState<string>(
     user?.defaultBudgetAmount ? String(user.defaultBudgetAmount) : "5000"
   );
@@ -29,14 +34,7 @@ function EditDefaultBudgetModalContent({
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [isSuccess, setIsSuccess] = React.useState(false);
 
-  const currencySymbol =
-    user?.currency === "USD"
-      ? "$"
-      : user?.currency === "EUR"
-      ? "€"
-      : user?.currency === "JOD"
-      ? "د.أ"
-      : "₪";
+  const currencySymbol = getCurrencySymbol(user?.currency, locale);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,7 +44,7 @@ function EditDefaultBudgetModalContent({
     const parsedAmount = parseFloat(amount);
 
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      setErrorMessage("يرجى إدخال مبلغ ميزانية صحيح أكبر من الصفر");
+      setErrorMessage(t.invalidAmount);
       return;
     }
 
@@ -63,7 +61,7 @@ function EditDefaultBudgetModalContent({
       if (err instanceof Error) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage("تعذر تحديث الميزانية الافتراضية، يرجى المحاولة لاحقاً");
+        setErrorMessage(t.errorFallback);
       }
       setIsSubmitting(false);
     }
@@ -77,16 +75,22 @@ function EditDefaultBudgetModalContent({
         <div className="space-y-1">
           <span className="font-bold text-brand-primary dark:text-foreground flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-brand-teal" />
-            أثر تغيير الميزانية الافتراضية:
+            {t.scopeTitle}
           </span>
           <p>
-            1. سيتم تحديث ميزانية <strong>الدورة النشطة الحالية</strong> فوراً بهذا المبلغ.
+            {t.scopeLine1Prefix}
+            <strong>{t.scopeLine1Bold}</strong>
+            {t.scopeLine1Suffix}
           </p>
           <p>
-            2. سيُعتمد هذا المبلغ تلقائياً لجميع <strong>الدورات المستقبلية</strong> عند إنشائها.
+            {t.scopeLine2Prefix}
+            <strong>{t.scopeLine2Bold}</strong>
+            {t.scopeLine2Suffix}
           </p>
           <p className="text-[11px] text-text-muted">
-            3. الدورات السابقة المنتهية <strong>لن تتأثر</strong> وستحتفظ بميزانياتها التاريخية المسجلة.
+            {t.scopeLine3Prefix}
+            <strong>{t.scopeLine3Bold}</strong>
+            {t.scopeLine3Suffix}
           </p>
         </div>
       </div>
@@ -107,14 +111,14 @@ function EditDefaultBudgetModalContent({
           className="flex items-center gap-2.5 p-3 rounded-xl bg-status-success-bg border border-status-success/30 text-status-success text-xs font-semibold"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>تم تحديث الميزانية الافتراضية والدورة الحالية بنجاح!</span>
+          <span>{t.success}</span>
         </div>
       )}
 
       {/* Quick Presets */}
       <div className="space-y-1.5">
         <span className="text-xs font-medium text-text-secondary block">
-          مبالغ مقترحة سريعة:
+          {t.presetsLabel}
         </span>
         <div className="flex flex-wrap gap-2">
           {PRESET_BUDGETS.map((preset) => {
@@ -126,13 +130,13 @@ function EditDefaultBudgetModalContent({
                 onClick={() => setAmount(String(preset))}
                 disabled={isSubmitting}
                 className={cn(
-                  "px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold transition-all border touch-manipulation active:scale-95",
+                  "px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold transition-all border touch-manipulation active:scale-95 cursor-pointer",
                   isSelected
                     ? "bg-brand-teal text-white border-brand-teal shadow-sm"
                     : "border-border bg-surface text-text-secondary hover:bg-surface-muted"
                 )}
               >
-                {preset.toLocaleString()} {currencySymbol}
+                {preset.toLocaleString("en-US")} {currencySymbol}
               </button>
             );
           })}
@@ -145,7 +149,7 @@ function EditDefaultBudgetModalContent({
           htmlFor="defaultBudgetModalInput"
           className="text-xs font-bold text-brand-primary dark:text-foreground block"
         >
-          الميزانية الافتراضية الجديدة:
+          {t.inputLabel}
         </label>
         <div className="relative">
           <input
@@ -171,15 +175,15 @@ function EditDefaultBudgetModalContent({
           type="button"
           onClick={onClose}
           disabled={isSubmitting}
-          className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border border-border text-xs font-semibold text-text-secondary hover:bg-surface-muted active:scale-95 transition-all touch-manipulation inline-flex items-center justify-center"
+          className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border border-border text-xs font-semibold text-text-secondary hover:bg-surface-muted active:scale-95 transition-all touch-manipulation inline-flex items-center justify-center cursor-pointer"
         >
-          إلغاء
+          {t.cancel}
         </button>
         <button
           type="submit"
           disabled={isSubmitting || isSuccess}
           className={cn(
-            "w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-sm transition-all touch-manipulation",
+            "w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-sm transition-all touch-manipulation cursor-pointer",
             isSubmitting || isSuccess
               ? "bg-brand-primary/70 cursor-not-allowed"
               : "bg-brand-teal hover:bg-brand-teal/90 active:scale-95"
@@ -188,15 +192,15 @@ function EditDefaultBudgetModalContent({
           {isSubmitting ? (
             <>
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>جاري الحفظ...</span>
+              <span>{t.saving}</span>
             </>
           ) : isSuccess ? (
             <>
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>تم الحفظ!</span>
+              <span>{t.saved}</span>
             </>
           ) : (
-            <span>حفظ الميزانية الافتراضية</span>
+            <span>{t.submit}</span>
           )}
         </button>
       </div>
@@ -209,12 +213,15 @@ export function EditDefaultBudgetModal({
   onClose,
   onSuccess,
 }: EditDefaultBudgetModalProps) {
+  const { locale } = useLocale();
+  const t = DASHBOARD_COPY[locale].editDefaultModal;
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="تعديل الميزانية الشهرية الافتراضية"
-      description="تحديد المبلغ المعتمد تلقائياً لدورات الميزانية في حسابك"
+      title={t.title}
+      description={t.description}
     >
       {isOpen && (
         <EditDefaultBudgetModalContent

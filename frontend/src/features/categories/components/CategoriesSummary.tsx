@@ -4,6 +4,8 @@ import * as React from "react";
 import { FolderTree, ShieldCheck, AlertTriangle } from "lucide-react";
 import { StatCard } from "@/components/ui/StatCard";
 import { Badge } from "@/components/ui/Badge";
+import { useLocale } from "@/features/i18n/localeStore";
+import { CATEGORIES_COPY } from "@/features/i18n/translations/categories";
 import { CategoriesSummaryData } from "../types";
 
 export interface CategoriesSummaryProps {
@@ -11,6 +13,9 @@ export interface CategoriesSummaryProps {
 }
 
 export function CategoriesSummary({ summary }: CategoriesSummaryProps) {
+  const { locale } = useLocale();
+  const t = CATEGORIES_COPY[locale].summary;
+
   const limitCoveragePercent =
     summary.totalCategories > 0
       ? Math.round((summary.categoriesWithLimit / summary.totalCategories) * 100)
@@ -20,26 +25,24 @@ export function CategoriesSummary({ summary }: CategoriesSummaryProps) {
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
-      {/* 1. إجمالي التصنيفات */}
       <StatCard
-        title="إجمالي التصنيفات"
+        title={t.totalTitle}
         value={String(summary.totalCategories)}
-        secondaryValue="تصنيف"
+        secondaryValue={t.unit}
         icon={FolderTree}
         iconColorClass="text-brand-primary dark:text-foreground"
         iconBgClass="bg-brand-primary/10 dark:bg-brand-primary/30"
         badge={
           <Badge variant="primary" size="sm">
-            شاملة
+            {t.allBadge}
           </Badge>
         }
-        hint="كافة التصنيفات المتاحة"
+        hint={t.totalHint}
         className="p-3.5 sm:p-5"
       />
 
-      {/* 2. التصنيفات ذات حدود الإنفاق */}
       <StatCard
-        title="ذات حدود إنفاق"
+        title={t.withLimitTitle}
         value={String(summary.categoriesWithLimit)}
         secondaryValue={`(${limitCoveragePercent}%)`}
         icon={ShieldCheck}
@@ -47,20 +50,19 @@ export function CategoriesSummary({ summary }: CategoriesSummaryProps) {
         iconBgClass="bg-brand-teal-light dark:bg-brand-teal/20"
         badge={
           <Badge variant="success" size="sm">
-            مقيدة بسقف
+            {t.withLimitBadge}
           </Badge>
         }
-        hint="تخضع لرقابة ميزانية شهرية"
+        hint={t.withLimitHint}
         className="p-3.5 sm:p-5"
       />
 
-      {/* 3. التصنيفات التي اقتربت من حد الإنفاق */}
       <StatCard
-        title="اقتربت من حد الإنفاق"
+        title={t.approachingTitle}
         value={String(summary.categoriesApproachingLimit)}
         secondaryValue={
           summary.categoriesExceededLimit > 0
-            ? `(${summary.categoriesExceededLimit} تجاوزت)`
+            ? t.exceededCount(summary.categoriesExceededLimit)
             : undefined
         }
         icon={AlertTriangle}
@@ -70,10 +72,10 @@ export function CategoriesSummary({ summary }: CategoriesSummaryProps) {
         }
         badge={
           <Badge variant={hasAlerts ? "warning" : "success"} size="sm" dot>
-            {hasAlerts ? "استهلاك مرتفع" : "آمنة"}
+            {hasAlerts ? t.highUsageBadge : t.safeBadge}
           </Badge>
         }
-        hint="استهلكت ≥85% من سقف الميزانية"
+        hint={t.approachingHint}
         className="col-span-2 sm:col-span-1 p-3.5 sm:p-5"
       />
     </div>

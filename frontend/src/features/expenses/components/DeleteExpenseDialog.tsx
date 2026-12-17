@@ -5,6 +5,8 @@ import { Modal } from "@/components/ui/Modal";
 import type { Expense } from "../types";
 import { formatCurrency } from "@/lib/formatters/formatCurrency";
 import { formatDate } from "@/lib/formatters/formatDate";
+import { useLocale } from "@/features/i18n/localeStore";
+import { EXPENSES_COPY } from "@/features/i18n/translations/expenses";
 import { Trash2, AlertTriangle, Loader2 } from "lucide-react";
 
 export interface DeleteExpenseDialogProps {
@@ -22,14 +24,18 @@ export function DeleteExpenseDialog({
   onConfirmDelete,
   onSuccess,
 }: DeleteExpenseDialogProps) {
+  const { locale } = useLocale();
+  const t = EXPENSES_COPY[locale].deleteDialog;
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [prevIsOpen, setPrevIsOpen] = React.useState(isOpen);
 
-  React.useEffect(() => {
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setErrorMessage(null);
     }
-  }, [isOpen]);
+  }
 
   if (!expense) return null;
 
@@ -47,7 +53,7 @@ export function DeleteExpenseDialog({
       if (err instanceof Error) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage("فشل حذف المصروف، يرجى المحاولة لاحقاً.");
+        setErrorMessage(t.errorFallback);
       }
     } finally {
       setIsDeleting(false);
@@ -58,8 +64,8 @@ export function DeleteExpenseDialog({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="تأكيد حذف المصروف"
-      description="هل أنت متأكد من رغبتك في حذف هذا المصروف؟ لا يمكن التراجع عن هذا الإجراء."
+      title={t.title}
+      description={t.description}
     >
       <div className="space-y-4">
         {errorMessage && (
@@ -75,29 +81,27 @@ export function DeleteExpenseDialog({
         {/* Expense Summary Preview */}
         <div className="p-4 rounded-xl border border-status-danger/20 bg-status-danger-bg/20 space-y-2 text-xs">
           <div className="flex items-center justify-between">
-            <span className="text-text-muted">المبلغ:</span>
+            <span className="text-text-muted">{t.amountLabel}</span>
             <span className="text-sm font-bold text-status-danger">
               {formatCurrency(expense.amount)}
             </span>
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-text-muted">التصنيف:</span>
-            <span className="font-semibold text-text-primary">
-              {expense.categoryName}
-            </span>
+            <span className="text-text-muted">{t.categoryLabel}</span>
+            <span className="font-semibold text-text-primary">{expense.categoryName}</span>
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-text-muted">التاريخ:</span>
+            <span className="text-text-muted">{t.dateLabel}</span>
             <span className="text-text-secondary">
-              {formatDate(expense.expenseDate || expense.date)}
+              {formatDate(expense.expenseDate || expense.date, undefined, locale)}
             </span>
           </div>
 
           {expense.description && (
             <div className="flex items-start justify-between pt-1 border-t border-border/40">
-              <span className="text-text-muted">الوصف:</span>
+              <span className="text-text-muted">{t.descriptionLabel}</span>
               <span className="text-text-secondary text-end max-w-[200px] truncate">
                 {expense.description}
               </span>
@@ -111,26 +115,26 @@ export function DeleteExpenseDialog({
             type="button"
             onClick={onClose}
             disabled={isDeleting}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-border bg-surface text-xs font-semibold text-text-secondary hover:bg-surface-muted active:scale-95 transition-all touch-manipulation inline-flex items-center justify-center"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-border bg-surface text-xs font-semibold text-text-secondary hover:bg-surface-muted active:scale-95 transition-all touch-manipulation inline-flex items-center justify-center cursor-pointer"
           >
-            إلغاء
+            {t.cancel}
           </button>
 
           <button
             type="button"
             onClick={handleDelete}
             disabled={isDeleting}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-status-danger text-white text-xs font-bold hover:bg-status-danger-hover active:scale-95 transition-all touch-manipulation inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-60"
+            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-status-danger text-white text-xs font-bold hover:bg-status-danger-hover active:scale-95 transition-all touch-manipulation inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 cursor-pointer"
           >
             {isDeleting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>جاري الحذف...</span>
+                <span>{t.deleting}</span>
               </>
             ) : (
               <>
                 <Trash2 className="w-4 h-4" />
-                <span>نعم، حذف المصروف</span>
+                <span>{t.confirmDelete}</span>
               </>
             )}
           </button>

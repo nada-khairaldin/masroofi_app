@@ -5,6 +5,7 @@ import {
   generateFinancialReport,
   fetchUserBudgetCycles,
 } from "../services/report.service.js";
+import { getRequestLocale } from "../utils/locale.js";
 
 function getUserId(req: Request): string {
   if (!req.user?.id) {
@@ -29,7 +30,8 @@ export async function getFinancialReportController(req: Request, res: Response) 
     );
   }
 
-  const report = await generateFinancialReport(userId, result.data);
+  const locale = getRequestLocale(req);
+  const report = await generateFinancialReport(userId, result.data, locale);
   res.json(report);
 }
 

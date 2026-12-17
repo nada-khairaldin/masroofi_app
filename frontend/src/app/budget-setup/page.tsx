@@ -9,6 +9,10 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Badge } from "@/components/ui/Badge";
 import { Logo } from "@/components/shared/Logo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import { LocaleToggle } from "@/components/shared/LocaleToggle";
+import { useLocale } from "@/features/i18n/localeStore";
+import { AUTH_COPY } from "@/features/i18n/translations/auth";
+import { COMMON_COPY } from "@/features/i18n/translations/common";
 import { ApiClientError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import {
@@ -18,6 +22,7 @@ import {
   AlertCircle,
   Loader2,
   ArrowLeft,
+  ArrowRight,
   Info,
   LogOut,
   Sparkles,
@@ -26,46 +31,9 @@ import {
   Wallet,
 } from "lucide-react";
 
-interface CurrencyOption {
-  code: SupportedCurrency;
-  symbol: string;
-  nameAr: string;
-  nameEn: string;
-}
+import { getCurrencySymbol } from "@/config/currency";
 
-const CURRENCIES: CurrencyOption[] = [
-  {
-    code: "ILS",
-    symbol: "₪",
-    nameAr: "شيكل إسرائيلي جديد",
-    nameEn: "Israeli Shekel",
-  },
-  {
-    code: "USD",
-    symbol: "$",
-    nameAr: "دولار أمريكي",
-    nameEn: "US Dollar",
-  },
-  {
-    code: "JOD",
-    symbol: "د.أ",
-    nameAr: "دينار أردني",
-    nameEn: "Jordanian Dinar",
-  },
-  {
-    code: "EUR",
-    symbol: "€",
-    nameAr: "يورو أوروبي",
-    nameEn: "Euro",
-  },
-];
-
-const QUICK_DAYS = [
-  { day: 1, label: "اليوم 1 (بداية الشهر)" },
-  { day: 15, label: "اليوم 15 (منتصف الشهر)" },
-  { day: 25, label: "اليوم 25 (رواتب)" },
-  { day: 31, label: "اليوم 31 (نهاية الشهر)" },
-];
+const CURRENCY_CODES: SupportedCurrency[] = ["ILS", "USD", "JOD", "EUR"];
 
 const QUICK_BUDGETS = [3000, 5000, 8000, 10000, 15000];
 
@@ -77,7 +45,22 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { completeBudgetSetup } = useAuth();
+  const { locale, isRtl } = useLocale();
+  const t = AUTH_COPY[locale].budgetSetup;
+  const currencyCopy = COMMON_COPY[locale].currencies;
+  const currencies = React.useMemo(
+    () =>
+      CURRENCY_CODES.map((code) => ({
+        code,
+        symbol: getCurrencySymbol(code, locale),
+      })),
+    [locale]
+  );
   const isEditMode = searchParams.get("edit") === "true";
+
+  const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
+  const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
+  const NextIcon = isRtl ? ChevronLeft : ChevronRight;
 
   const [currency, setCurrency] = React.useState<SupportedCurrency>(
     user?.currency && ["ILS", "USD", "JOD", "EUR"].includes(user.currency)
@@ -119,7 +102,7 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
 
     const parsedBudget = parseFloat(defaultBudget);
     if (isNaN(parsedBudget) || parsedBudget <= 0) {
-      setServerError("يرجى إدخال مبلغ ميزانية افتراضي صحيح أكبر من الصفر");
+      setServerError(t.invalidBudgetError);
       return;
     }
 
@@ -134,7 +117,6 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
 
       setIsSuccess(true);
 
-      // Brief delay to give satisfying visual feedback
       setTimeout(() => {
         router.push("/dashboard");
       }, 700);
@@ -144,7 +126,7 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
       } else if (err instanceof Error) {
         setServerError(err.message);
       } else {
-        setServerError("تعذر حفظ الإعدادات، يرجى المحاولة لاحقاً");
+        setServerError(t.saveErrorFallback);
       }
       setIsSubmitting(false);
     }
@@ -157,21 +139,21 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge variant="primary" size="md" className="gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-brand-teal" />
-            <span>الإعداد الأولي للميزانية</span>
+            <span>{t.badge}</span>
           </Badge>
           {user && (
             <span className="text-xs text-text-secondary">
-              مرحباً بك، <strong className="text-brand-primary dark:text-foreground">{user.name}</strong>
+              {t.welcomePrefix}{" "}
+              <strong className="text-brand-primary dark:text-foreground">{user.name}</strong>
             </span>
           )}
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-black text-brand-primary dark:text-foreground tracking-tight">
-          ضبط إعدادات الميزانية الأساسية
+          {t.heading}
         </h1>
         <p className="text-xs sm:text-sm text-text-secondary max-w-2xl leading-relaxed">
-          حدد العملة المعتمدة لدخلك ومصروفاتك، بالإضافة إلى يوم تجديد دورتك المالية الشهرية.
-          يمكنك لاحقاً تعديل هذه الإعدادات في أي وقت.
+          {t.subtitle}
         </p>
       </div>
 
@@ -193,9 +175,7 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
           className="flex items-center gap-3 p-4 rounded-2xl bg-status-success-bg border border-status-success/30 text-status-success text-xs font-semibold animate-in fade-in"
         >
           <CheckCircle2 className="w-5 h-5 shrink-0" />
-          <div className="flex-1">
-            تم حفظ إعدادات الميزانية بنجاح! جاري التوجيه إلى لوحة التحكم...
-          </div>
+          <div className="flex-1">{t.successBanner}</div>
         </div>
       )}
 
@@ -207,12 +187,8 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
               <Coins className="w-5 h-5" />
             </div>
             <div>
-              <CardTitle className="text-base font-bold">
-                1. اختر العملة المعتمدة
-              </CardTitle>
-              <CardDescription>
-                العملة التي سيتم بها تسجيل الميزانية والمصروفات والتقارير
-              </CardDescription>
+              <CardTitle className="text-base font-bold">{t.currencySectionTitle}</CardTitle>
+              <CardDescription>{t.currencySectionDesc}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -221,9 +197,9 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
           <div
             className="grid grid-cols-2 sm:grid-cols-4 gap-3"
             role="radiogroup"
-            aria-label="اختيار العملة"
+            aria-label={t.currencyGroupLabel}
           >
-            {CURRENCIES.map((cur) => {
+            {currencies.map((cur) => {
               const isSelected = currency === cur.code;
 
               return (
@@ -235,7 +211,7 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
                   role="radio"
                   aria-checked={isSelected}
                   className={cn(
-                    "relative p-4 rounded-2xl border text-start transition-all flex flex-col justify-between h-32 focus:outline-none focus:ring-2 focus:ring-brand-teal",
+                    "relative p-4 rounded-2xl border text-start transition-all flex flex-col justify-between h-32 focus:outline-none focus:ring-2 focus:ring-brand-teal cursor-pointer",
                     isSelected
                       ? "border-brand-teal bg-brand-teal-light/40 dark:bg-brand-teal/15 ring-2 ring-brand-teal/30 shadow-sm"
                       : "border-border bg-surface hover:bg-surface-muted/60"
@@ -254,7 +230,7 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
 
                   <div className="mt-2">
                     <div className="font-bold text-xs text-brand-primary dark:text-foreground">
-                      {cur.nameAr}
+                      {currencyCopy[cur.code].name}
                     </div>
                     <div className="text-[10px] text-text-muted uppercase tracking-wider font-mono mt-0.5">
                       {cur.code}
@@ -275,12 +251,8 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
               <CalendarDays className="w-5 h-5" />
             </div>
             <div>
-              <CardTitle className="text-base font-bold">
-                2. يوم تجديد دورة الميزانية الشهرية
-              </CardTitle>
-              <CardDescription>
-                اليوم الذي تبدأ فيه دورة مالية جديدة لحساب المصاريف والمتبقي
-              </CardDescription>
+              <CardTitle className="text-base font-bold">{t.renewalSectionTitle}</CardTitle>
+              <CardDescription>{t.renewalSectionDesc}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -289,10 +261,10 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
           {/* Quick Selection Buttons */}
           <div className="space-y-1.5">
             <span className="text-xs font-semibold text-text-secondary block">
-              خيارات شائعة وسريعة:
+              {t.quickDaysLabel}
             </span>
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-              {QUICK_DAYS.map((preset) => {
+              {t.quickDays.map((preset) => {
                 const isSelected = renewalDay === preset.day;
                 return (
                   <button
@@ -301,7 +273,7 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
                     onClick={() => handleDayChange(preset.day)}
                     disabled={isSubmitting}
                     className={cn(
-                      "px-2.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all border flex items-center justify-center text-center touch-manipulation active:scale-95",
+                      "px-2.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all border flex items-center justify-center text-center touch-manipulation active:scale-95 cursor-pointer",
                       isSelected
                         ? "bg-brand-primary text-white border-brand-primary dark:bg-brand-teal dark:border-brand-teal shadow-xs font-bold"
                         : "border-border bg-surface text-text-secondary hover:bg-surface-muted"
@@ -319,11 +291,9 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="space-y-0.5">
                 <span className="text-xs font-bold text-brand-primary dark:text-foreground block">
-                  اليوم المحدد لتجديد الدورة:
+                  {t.selectedDayTitle}
                 </span>
-                <span className="text-[11px] text-text-muted">
-                  اختر أي يوم من 1 إلى 31 من الشهر التقويمي
-                </span>
+                <span className="text-[11px] text-text-muted">{t.selectedDayHint}</span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -331,13 +301,13 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
                   type="button"
                   onClick={() => handleDayChange(renewalDay - 1)}
                   disabled={renewalDay <= 1 || isSubmitting}
-                  className="w-9 h-9 rounded-xl border border-border bg-surface flex items-center justify-center text-text-primary hover:bg-surface-muted disabled:opacity-40 transition-colors"
-                  aria-label="اليوم السابق"
+                  className="w-9 h-9 rounded-xl border border-border bg-surface flex items-center justify-center text-text-primary hover:bg-surface-muted disabled:opacity-40 transition-colors cursor-pointer"
+                  aria-label={t.prevDay}
                 >
-                  <ChevronRight className="w-4 h-4 rtl:rotate-0" />
+                  <PrevIcon className="w-4 h-4" />
                 </button>
 
-                <div className="flex items-center justify-center w-16 h-9 rounded-xl bg-surface border border-border font-extrabold text-sm text-brand-primary dark:text-foreground">
+                <div className="flex items-center justify-center w-16 h-9 rounded-xl bg-surface border border-border font-extrabold text-sm text-brand-primary dark:text-foreground tabular-nums">
                   {renewalDay}
                 </div>
 
@@ -345,15 +315,15 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
                   type="button"
                   onClick={() => handleDayChange(renewalDay + 1)}
                   disabled={renewalDay >= 31 || isSubmitting}
-                  className="w-9 h-9 rounded-xl border border-border bg-surface flex items-center justify-center text-text-primary hover:bg-surface-muted disabled:opacity-40 transition-colors"
-                  aria-label="اليوم التالي"
+                  className="w-9 h-9 rounded-xl border border-border bg-surface flex items-center justify-center text-text-primary hover:bg-surface-muted disabled:opacity-40 transition-colors cursor-pointer"
+                  aria-label={t.nextDay}
                 >
-                  <ChevronLeft className="w-4 h-4 rtl:rotate-0" />
+                  <NextIcon className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            {/* Range Slider for Fluid Mobile/Desktop Interaction */}
+            {/* Range Slider */}
             <div className="pt-2">
               <input
                 type="range"
@@ -364,12 +334,12 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
                 onChange={(e) => handleDayChange(Number(e.target.value))}
                 disabled={isSubmitting}
                 className="w-full accent-brand-teal h-2 bg-border rounded-lg cursor-pointer transition-all"
-                aria-label="شريط تمرير يوم تجديد الميزانية"
+                aria-label={t.sliderAria}
               />
               <div className="flex justify-between text-[10px] text-text-muted mt-1 font-mono">
-                <span>1 (أول الشهر)</span>
+                <span>{t.sliderStart}</span>
                 <span>15</span>
-                <span>31 (نهاية الشهر)</span>
+                <span>{t.sliderEnd}</span>
               </div>
             </div>
           </div>
@@ -379,13 +349,17 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
             <Info className="w-4 h-4 text-brand-teal shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="font-semibold text-brand-primary dark:text-foreground">
-                كيف تعمل دورة الميزانية في مصروفي؟
+                {t.cycleExplainTitle}
               </p>
               <p>
-                يبدأ حساب ميزانيتك ومصروفاتك في اليوم <strong>{renewalDay}</strong> من كل شهر ميلادي وينتهي قبل بدء الدورة التالية.
+                {t.cycleExplainBody1}
+                <strong>{renewalDay}</strong>
+                {t.cycleExplainBody2}
               </p>
               <p className="text-[11px] text-text-muted">
-                ملاحظة مهمة: في الأشهر التي لا تحتوي على هذا اليوم (مثلاً في حال اختيار يوم 31 في شهر فبراير المكون من 28 أو 29 يومًا، أو الأشهر ذات الـ 30 يومًا)، ستتجدد الدورة تلقائيًا في <strong>اليوم الأخير</strong> من ذلك الشهر.
+                {t.cycleExplainNote1}
+                <strong>{t.cycleExplainNote2}</strong>
+                {t.cycleExplainNote3}
               </p>
             </div>
           </div>
@@ -400,12 +374,8 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
               <Wallet className="w-5 h-5" />
             </div>
             <div>
-              <CardTitle className="text-base font-bold">
-                3. الميزانية الشهرية الافتراضية
-              </CardTitle>
-              <CardDescription>
-                المبلغ المالي المخصص كخطة إنفاق لدورتك الشهرية الحالية والدورات المستقبلية
-              </CardDescription>
+              <CardTitle className="text-base font-bold">{t.defaultBudgetTitle}</CardTitle>
+              <CardDescription>{t.defaultBudgetDesc}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -414,12 +384,12 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
           {/* Quick Preset Buttons */}
           <div className="space-y-1.5">
             <span className="text-xs font-semibold text-text-secondary block">
-              مبالغ ميزانية شائعة وسريعة:
+              {t.quickBudgetsLabel}
             </span>
             <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-2">
               {QUICK_BUDGETS.map((amount) => {
                 const isSelected = defaultBudget === String(amount);
-                const curSymbol = CURRENCIES.find((c) => c.code === currency)?.symbol || "₪";
+                const curSymbol = getCurrencySymbol(currency, locale);
                 return (
                   <button
                     key={amount}
@@ -427,13 +397,13 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
                     onClick={() => setDefaultBudget(String(amount))}
                     disabled={isSubmitting}
                     className={cn(
-                      "px-2.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all border flex items-center justify-center text-center touch-manipulation active:scale-95",
+                      "px-2.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all border flex items-center justify-center text-center touch-manipulation active:scale-95 cursor-pointer",
                       isSelected
                         ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
                         : "border-border bg-surface text-text-secondary hover:bg-surface-muted"
                     )}
                   >
-                    {amount.toLocaleString()} {curSymbol}
+                    {amount.toLocaleString("en-US")} {curSymbol}
                   </button>
                 );
               })}
@@ -446,7 +416,7 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
               htmlFor="defaultBudgetInput"
               className="text-xs font-bold text-brand-primary dark:text-foreground block"
             >
-              مبلغ الميزانية المخصص (أو أدخل مبلغاً مخصصاً):
+              {t.customBudgetLabel}
             </label>
             <div className="relative">
               <input
@@ -461,7 +431,7 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
                 className="w-full px-4 py-2.5 rounded-xl border border-border bg-surface text-brand-primary dark:text-foreground font-mono font-bold text-sm focus:outline-none focus:ring-2 focus:ring-brand-teal transition-all pe-12"
               />
               <span className="absolute inset-y-0 end-0 pe-4 flex items-center text-text-muted font-bold text-xs pointer-events-none">
-                {CURRENCIES.find((c) => c.code === currency)?.symbol || "₪"}
+                {getCurrencySymbol(currency, locale)}
               </span>
             </div>
           </div>
@@ -471,14 +441,15 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
             <Info className="w-4 h-4 text-brand-teal shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="font-semibold text-brand-primary dark:text-foreground">
-                كيف يتم تطبيق الميزانية الافتراضية؟
+                {t.defaultBudgetExplainTitle}
               </p>
               <p>
-                سيتم اعتماد هذا المبلغ لميزانية <strong>الدورة النشطة الحالية</strong> فوراً، وسيكون القيمة الافتراضية لأي <strong>دورة قادمة</strong> يتم إنشاؤها تلقائياً.
+                {t.defaultBudgetExplainBody1}
+                <strong>{t.defaultBudgetExplainBody2}</strong>
+                {t.defaultBudgetExplainBody3}
+                <strong>{t.defaultBudgetExplainBody4}</strong>.
               </p>
-              <p className="text-[11px] text-text-muted">
-                يمكنك في أي وقت تعديل ميزانية دورة معينة بشكل مستقل دون المساس بالميزانية الافتراضية أو الدورات الأخرى.
-              </p>
+              <p className="text-[11px] text-text-muted">{t.defaultBudgetExplainNote}</p>
             </div>
           </div>
         </CardContent>
@@ -490,7 +461,7 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
           type="submit"
           disabled={isSubmitting || isSuccess}
           className={cn(
-            "w-full sm:w-auto min-w-[220px] inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl font-bold text-xs text-white transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-teal focus:ring-offset-2",
+            "w-full sm:w-auto min-w-[220px] inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl font-bold text-xs text-white transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-teal focus:ring-offset-2 cursor-pointer",
             isSubmitting || isSuccess
               ? "bg-brand-primary/80 cursor-not-allowed opacity-80"
               : "bg-brand-primary hover:bg-brand-primary-hover active:scale-[0.99]"
@@ -499,17 +470,17 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
           {isSubmitting ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>جاري حفظ الإعدادات والمتابعة...</span>
+              <span>{t.saving}</span>
             </>
           ) : isSuccess ? (
             <>
               <CheckCircle2 className="w-4 h-4 text-brand-teal" />
-              <span>تم الحفظ! جاري الانتقال...</span>
+              <span>{t.savedRedirecting}</span>
             </>
           ) : (
             <>
-              <span>حفظ الإعدادات والمتابعة</span>
-              <ArrowLeft className="w-4 h-4" />
+              <span>{t.saveAndContinue}</span>
+              <ArrowIcon className="w-4 h-4" />
             </>
           )}
         </button>
@@ -520,25 +491,28 @@ function BudgetSetupForm({ user }: BudgetSetupFormProps) {
 
 export default function BudgetSetupPage() {
   const { user, logout } = useAuth();
+  const { locale } = useLocale();
+  const t = AUTH_COPY[locale].budgetSetup;
 
   return (
     <AuthGuard requireAuth={true} requireSetupComplete={false}>
       <div className="min-h-screen flex flex-col bg-background text-foreground transition-colors selection:bg-brand-teal selection:text-white">
         {/* Header */}
         <header className="border-b border-border bg-surface/80 backdrop-blur sticky top-0 z-30">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
             <Logo variant="horizontal" size="md" />
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-2.5">
+              <LocaleToggle className="h-9 rounded-lg" />
               <ThemeToggle />
               <button
                 type="button"
                 onClick={logout}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs text-text-muted hover:text-text-primary hover:bg-surface-muted transition-colors"
-                title="تسجيل الخروج"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs text-text-muted hover:text-text-primary hover:bg-surface-muted transition-colors cursor-pointer"
+                title={t.logout}
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">تسجيل الخروج</span>
+                <span className="hidden sm:inline">{t.logout}</span>
               </button>
             </div>
           </div>
@@ -553,10 +527,7 @@ export default function BudgetSetupPage() {
               </div>
             }
           >
-            <BudgetSetupForm
-              key={user?.id || "initial-setup"}
-              user={user}
-            />
+            <BudgetSetupForm key={user?.id || "initial-setup"} user={user} />
           </React.Suspense>
         </main>
       </div>

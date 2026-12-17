@@ -1,6 +1,7 @@
 import { prisma } from "../lib/prisma.js";
 import { toUTCDateOnly, resolveBudgetCycle } from "./budget-cycle.service.js";
 import { evaluateThreshold } from "../utils/threshold.js";
+import { type BackendLocale, localizeUncategorizedName } from "../utils/locale.js";
 import type { BudgetCycle } from "../../generated/prisma/client.js";
 
 export interface DashboardResponse {
@@ -77,8 +78,12 @@ export interface DashboardResponse {
 export async function getDashboardData(
   userId: string,
   period: "current" | "previous" = "current",
+  locale: BackendLocale = "en",
 ): Promise<DashboardResponse> {
   const today = toUTCDateOnly(new Date());
+  const intlLocale = locale === "ar" ? "ar-PS" : "en-US";
+  const currentCycleLabel = locale === "ar" ? "الدورة الحالية" : "Current Cycle";
+  const previousCycleLabel = locale === "ar" ? "الدورة السابقة" : "Previous Cycle";
 
   // 1. Fetch user settings
   const settings = await prisma.userSettings.findUnique({
@@ -87,7 +92,15 @@ export async function getDashboardData(
 
   const currency = settings?.currency ?? "ILS";
   const currencySymbol =
-    currency === "USD" ? "$" : currency === "EUR" ? "€" : currency === "JOD" ? "د.أ" : "₪";
+    currency === "USD"
+      ? "$"
+      : currency === "EUR"
+      ? "€"
+      : currency === "JOD"
+      ? locale === "ar"
+        ? "د.أ"
+        : "JD"
+      : "₪";
 
   // Check if budget setup is completed
   const isSetupNeeded =
@@ -112,7 +125,7 @@ export async function getDashboardData(
   }
 
   // 3. Resolve Previous Budget Cycle
-  let prevCycle: BudgetCycle | null = null;
+  let prevCycle: BudgetCycle | null;
   if (activeCycle) {
     prevCycle = await prisma.budgetCycle.findFirst({
       where: {
@@ -138,8 +151,9 @@ export async function getDashboardData(
       isSetupNeeded: true,
       currency,
       selectedPeriod: period,
-      periodLabel: "الدورة الحالية",
-      periodDateRange: "لم يتم تحديد دورة بعد",
+      periodLabel: currentCycleLabel,
+      periodDateRange:
+        locale === "ar" ? "لم يتم تحديد دورة بعد" : "No cycle configured yet",
       budget: null,
       categories: [],
       dailySpending: [],
@@ -191,8 +205,9 @@ export async function getDashboardData(
   const budgetThreshold = evaluateThreshold(
     totalExpenses,
     budgetAmount,
-    "الميزانية العامة",
+    locale === "ar" ? "الميزانية العامة" : "Overall Budget",
     currencySymbol,
+    locale,
   );
 
   // 5. Category Breakdown for the Cycle
@@ -245,7 +260,7 @@ export async function getDashboardData(
     const spendingData = activeCategorySpending.get(cat.id) ?? { spent: 0, count: 0 };
     const spent = Math.round(spendingData.spent * 100) / 100;
 
-    const threshold = evaluateThreshold(spent, limit, cat.name, currencySymbol);
+    const threshold = evaluateThreshold(spent, limit, cat.name, currencySymbol, locale);
 
     return {
       id: cat.id,
@@ -268,7 +283,7 @@ export async function getDashboardData(
   if (uncategorizedSpent > 0 || uncategorizedCount > 0) {
     categoryCards.push({
       id: "uncategorized",
-      name: "بدون تصنيف / أخرى",
+      name: localizeUncategorizedName(null, locale, "extended"),
       icon: "Layers",
       color: "#64748B",
       spent: Math.round(uncategorizedSpent * 100) / 100,
@@ -317,7 +332,7 @@ export async function getDashboardData(
 
   dayBuckets.forEach((val, key) => {
     const d = new Date(key);
-    const dayLabel = new Intl.DateTimeFormat("ar-PS", {
+    const dayLabel = new Intl.DateTimeFormat(intlLocale, {
       day: "numeric",
       month: "short",
     }).format(d);
@@ -354,7 +369,10 @@ export async function getDashboardData(
     id: exp.id,
     amount: Number(exp.amount),
     categoryId: exp.categoryId,
-    categoryName: exp.category?.name ?? exp.categoryNameSnapshot,
+    categoryName: localizeUncategorizedName(
+      exp.category?.name ?? exp.categoryNameSnapshot,
+      locale,
+    ),
     categoryIcon: exp.category?.icon ?? null,
     categoryColor: exp.category?.color ?? null,
     description: exp.description,
@@ -363,10 +381,9 @@ export async function getDashboardData(
   }));
 
   // 8. Period Labels & Formatters
-  const periodLabel =
-    period === "current" ? "الدورة الحالية" : "الدورة السابقة";
+  const periodLabel = period === "current" ? currentCycleLabel : previousCycleLabel;
 
-  const dateRangeFormatter = new Intl.DateTimeFormat("ar-PS", {
+  const dateRangeFormatter = new Intl.DateTimeFormat(intlLocale, {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -376,7 +393,7 @@ export async function getDashboardData(
   const currentCycleMeta = activeCycle
     ? {
         id: activeCycle.id,
-        label: "الدورة الحالية",
+        label: currentCycleLabel,
         startDate: activeCycle.startDate,
         endDate: activeCycle.endDate,
       }
@@ -385,7 +402,7 @@ export async function getDashboardData(
   const prevCycleMeta = prevCycle
     ? {
         id: prevCycle.id,
-        label: "الدورة السابقة",
+        label: previousCycleLabel,
         startDate: prevCycle.startDate,
         endDate: prevCycle.endDate,
       }

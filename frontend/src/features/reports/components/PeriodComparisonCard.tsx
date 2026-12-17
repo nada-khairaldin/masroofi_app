@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   Minus,
   Scale,
-  Calendar,
   Sparkles,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
@@ -14,6 +13,8 @@ import { Badge } from "@/components/ui/Badge";
 import { formatCurrency } from "@/lib/formatters/formatCurrency";
 import { formatDate } from "@/lib/formatters/formatDate";
 import type { ReportComparison } from "../types";
+import { useLocale } from "@/features/i18n/localeStore";
+import { REPORTS_COPY } from "@/features/i18n/translations/reports";
 
 interface PeriodComparisonCardProps {
   comparison: ReportComparison;
@@ -26,6 +27,8 @@ export function PeriodComparisonCard({
   currentSpending,
   currency,
 }: PeriodComparisonCardProps) {
+  const { locale } = useLocale();
+  const copy = REPORTS_COPY[locale].comparisonCard;
   const {
     previousPeriodLabel,
     prevStartDate,
@@ -41,8 +44,6 @@ export function PeriodComparisonCard({
   const isIncreased = trend === "increase";
   const isUnchanged = trend === "no_change";
 
-  const diffSign = spendingChange > 0 ? "+" : "";
-
   return (
     <Card className="h-full flex flex-col justify-between">
       <CardHeader className="flex flex-row items-center justify-between pb-3">
@@ -52,10 +53,10 @@ export function PeriodComparisonCard({
           </div>
           <div>
             <CardTitle className="text-base font-bold text-text-primary">
-              مقارنة مع الفترة السابقة
+              {copy.title}
             </CardTitle>
             <p className="text-xs text-text-secondary">
-              مقارنة الإنفاق مع {previousPeriodLabel}
+              {copy.subtitlePrefix} {previousPeriodLabel}
             </p>
           </div>
         </div>
@@ -70,10 +71,10 @@ export function PeriodComparisonCard({
           {isUnchanged && <Minus className="w-3.5 h-3.5 text-text-secondary" />}
           <span>
             {isDecreased
-              ? `انخفاض ${Math.abs(percentageChange)}%`
+              ? copy.decreased(Math.abs(percentageChange))
               : isIncreased
-              ? `ارتفاع ${percentageChange}%`
-              : "لا يوجد تغيير"}
+              ? copy.increased(percentageChange)
+              : copy.unchanged}
           </span>
         </Badge>
       </CardHeader>
@@ -83,7 +84,7 @@ export function PeriodComparisonCard({
         <div className="grid grid-cols-2 gap-3">
           <div className="p-3 rounded-xl border border-border bg-surface-muted/40 space-y-1">
             <span className="text-[11px] font-medium text-text-secondary">
-              إنفاق الفترة الحالية
+              {copy.currentPeriodSpending}
             </span>
             <p className="text-base font-bold text-text-primary">
               {formatCurrency(currentSpending, { currencyCode: currency })}
@@ -92,7 +93,7 @@ export function PeriodComparisonCard({
 
           <div className="p-3 rounded-xl border border-border bg-surface-muted/40 space-y-1">
             <span className="text-[11px] font-medium text-text-secondary">
-              إنفاق {previousPeriodLabel}
+              {copy.previousPeriodPrefix} {previousPeriodLabel}
             </span>
             <p className="text-base font-bold text-text-secondary">
               {formatCurrency(previousTotalSpending, { currencyCode: currency })}
@@ -112,19 +113,19 @@ export function PeriodComparisonCard({
             {isDecreased ? (
               <>
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>وفرت {formatCurrency(Math.abs(spendingChange), { currencyCode: currency })} مقارنة بالفترة السابقة!</span>
+                <span>{copy.savedMessage(formatCurrency(Math.abs(spendingChange), { currencyCode: currency }))}</span>
               </>
             ) : isIncreased ? (
               <>
                 <ArrowUpRight className="w-3.5 h-3.5" />
-                <span>زيادة في الإنفاق بمقدار {formatCurrency(spendingChange, { currencyCode: currency })}</span>
+                <span>{copy.increasedMessage(formatCurrency(spendingChange, { currencyCode: currency }))}</span>
               </>
             ) : (
-              <span>معدل الإنفاق مطابق تماماً للفترة السابقة</span>
+              <span>{copy.unchangedMessage}</span>
             )}
           </div>
           <p className="text-[11px] opacity-90">
-            فترة المقارنة: {formatDate(prevStartDate)} إلى {formatDate(prevEndDate)} ({previousExpenseCount} معاملة)
+            {copy.comparisonRange(formatDate(prevStartDate), formatDate(prevEndDate), previousExpenseCount)}
           </p>
         </div>
       </CardContent>

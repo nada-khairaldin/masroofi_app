@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { AppError } from "../errors/app-error.js";
 import { getDashboardData } from "../services/dashboard.service.js";
+import { getRequestLocale } from "../utils/locale.js";
 
 function getUserId(req: Request): string {
   if (!req.user?.id) {
@@ -13,7 +14,8 @@ export async function getDashboardController(req: Request, res: Response) {
   const userId = getUserId(req);
   const periodParam = req.query.period;
   const period = periodParam === "previous" ? "previous" : "current";
+  const locale = getRequestLocale(req);
 
-  const data = await getDashboardData(userId, period);
+  const data = await getDashboardData(userId, period, locale);
   res.status(200).json(data);
 }

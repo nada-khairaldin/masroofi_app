@@ -7,6 +7,7 @@ import { createQueryClient } from "@/lib/query/query-client";
 
 import { AuthProvider } from "@/features/auth/AuthContext";
 import { IntroProvider } from "@/components/intro/IntroContext";
+import { AppLocaleSync } from "@/features/i18n/localeStore";
 
 interface ProvidersProps {
   children: React.ReactNode;
@@ -25,7 +26,10 @@ export function Providers({ children }: ProvidersProps) {
     >
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <IntroProvider>{children}</IntroProvider>
+          <IntroProvider>
+            <AppLocaleSync />
+            {children}
+          </IntroProvider>
         </AuthProvider>
       </QueryClientProvider>
     </NextThemesProvider>

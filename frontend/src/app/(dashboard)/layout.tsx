@@ -2,7 +2,7 @@ import { DashboardShell } from "@/components/layout/DashboardShell";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 
 export const metadata = {
-  title: "لوحة التحكم",
+  title: "Dashboard",
 };
 
 export default function DashboardLayout({

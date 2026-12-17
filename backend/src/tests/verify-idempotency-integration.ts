@@ -219,7 +219,9 @@ async function runIdempotencyTests(baseUrl: string) {
       conflictUpdateRes.status === 409,
       `Expected 409 Conflict for stale update, got ${conflictUpdateRes.status}`
     );
-    const conflictData = await conflictUpdateRes.json();
+    const conflictData = (await conflictUpdateRes.json()) as {
+      errors?: Array<{ currentServerExpense?: ExpenseResponse }>;
+    };
     assert(
       Boolean(conflictData.errors?.[0]?.currentServerExpense),
       "Conflict error did not return currentServerExpense"

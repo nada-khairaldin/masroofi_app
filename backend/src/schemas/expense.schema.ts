@@ -26,7 +26,7 @@ export const updateExpenseSchema = z
     expectedUpdatedAt: z.coerce.date().optional(),
   })
   .refine((data) => {
-    const { expectedUpdatedAt, ...fields } = data;
+    const { expectedUpdatedAt: _expectedUpdatedAt, ...fields } = data;
     return Object.keys(fields).length > 0;
   }, {
     message: "At least one editable field must be provided",

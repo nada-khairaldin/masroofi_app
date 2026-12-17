@@ -7,6 +7,7 @@ import {
 } from "./budget-cycle.service.js";
 import type { ReportQueryInput, ReportPeriod } from "../schemas/report.schema.js";
 import type { BudgetCycle, Prisma } from "../../generated/prisma/client.js";
+import { type BackendLocale, localizeUncategorizedName } from "../utils/locale.js";
 
 export interface PeriodDateResolution {
   startDate: Date;
@@ -25,6 +26,7 @@ export interface PeriodDateResolution {
 export async function resolveReportPeriodDates(
   userId: string,
   input: ReportQueryInput,
+  locale: BackendLocale = "en",
 ): Promise<PeriodDateResolution> {
   const now = new Date();
   const today = toUTCDateOnly(now);
@@ -41,8 +43,8 @@ export async function resolveReportPeriodDates(
         endDate,
         prevStartDate,
         prevEndDate,
-        periodLabel: "اليوم",
-        prevPeriodLabel: "أمس",
+        periodLabel: locale === "ar" ? "اليوم" : "Today",
+        prevPeriodLabel: locale === "ar" ? "أمس" : "Yesterday",
         period: "today",
         cycle: null,
       };
@@ -63,8 +65,8 @@ export async function resolveReportPeriodDates(
         endDate,
         prevStartDate,
         prevEndDate,
-        periodLabel: "هذا الأسبوع",
-        prevPeriodLabel: "الأسبوع الماضي",
+        periodLabel: locale === "ar" ? "هذا الأسبوع" : "This Week",
+        prevPeriodLabel: locale === "ar" ? "الأسبوع الماضي" : "Last Week",
         period: "this_week",
         cycle: null,
       };
@@ -87,8 +89,8 @@ export async function resolveReportPeriodDates(
         endDate,
         prevStartDate,
         prevEndDate,
-        periodLabel: "هذا الشهر التقويمي",
-        prevPeriodLabel: "الشهر التقويمي السابق",
+        periodLabel: locale === "ar" ? "هذا الشهر التقويمي" : "This Calendar Month",
+        prevPeriodLabel: locale === "ar" ? "الشهر التقويمي السابق" : "Previous Calendar Month",
         period: "this_month",
         cycle: null,
       };
@@ -119,7 +121,9 @@ export async function resolveReportPeriodDates(
           } else {
             throw new AppError(
               400,
-              "لم يتم العثور على دورة ميزانية نشطة. يرجى إعداد الميزانية أولاً لتفعيل تقارير الدورات.",
+              locale === "ar"
+                ? "لم يتم العثور على دورة ميزانية نشطة. يرجى إعداد الميزانية أولاً لتفعيل تقارير الدورات."
+                : "No active budget cycle found. Please complete budget setup first to enable cycle reports.",
             );
           }
         }
@@ -157,8 +161,8 @@ export async function resolveReportPeriodDates(
         endDate,
         prevStartDate,
         prevEndDate,
-        periodLabel: "دورة الميزانية الحالية",
-        prevPeriodLabel: "دورة الميزانية السابقة",
+        periodLabel: locale === "ar" ? "دورة الميزانية الحالية" : "Current Budget Cycle",
+        prevPeriodLabel: locale === "ar" ? "دورة الميزانية السابقة" : "Previous Budget Cycle",
         period: "current_cycle",
         cycle: activeCycle,
       };
@@ -166,7 +170,12 @@ export async function resolveReportPeriodDates(
 
     case "cycle": {
       if (!input.cycleId) {
-        throw new AppError(400, "يجب تحديد معرف دورة الميزانية (cycleId)");
+        throw new AppError(
+          400,
+          locale === "ar"
+            ? "يجب تحديد معرف دورة الميزانية (cycleId)"
+            : "Budget cycle ID (cycleId) is required",
+        );
       }
 
       const cycle = await prisma.budgetCycle.findFirst({
@@ -177,7 +186,12 @@ export async function resolveReportPeriodDates(
       });
 
       if (!cycle) {
-        throw new AppError(404, "دورة الميزانية المطلوبة غير موجودة أو لا تنتمي لحسابك");
+        throw new AppError(
+          404,
+          locale === "ar"
+            ? "دورة الميزانية المطلوبة غير موجودة أو لا تنتمي لحسابك"
+            : "The requested budget cycle was not found or does not belong to your account",
+        );
       }
 
       const startDate = cycle.startDate;
@@ -212,8 +226,8 @@ export async function resolveReportPeriodDates(
         endDate,
         prevStartDate,
         prevEndDate,
-        periodLabel: "دورة ميزانية سابقة",
-        prevPeriodLabel: "الدورة السابقة لها",
+        periodLabel: locale === "ar" ? "دورة ميزانية سابقة" : "Previous Budget Cycle",
+        prevPeriodLabel: locale === "ar" ? "الدورة السابقة لها" : "Prior Cycle",
         period: "cycle",
         cycle,
       };
@@ -221,14 +235,24 @@ export async function resolveReportPeriodDates(
 
     case "custom": {
       if (!input.startDate || !input.endDate) {
-        throw new AppError(400, "يجب تحديد تاريخ البداية والنهاية للفترة المخصصة");
+        throw new AppError(
+          400,
+          locale === "ar"
+            ? "يجب تحديد تاريخ البداية والنهاية للفترة المخصصة"
+            : "Start date and end date are required for a custom range",
+        );
       }
 
       const startDate = toUTCDateOnly(input.startDate);
       const endDate = toUTCDateOnly(input.endDate);
 
       if (startDate.getTime() > endDate.getTime()) {
-        throw new AppError(400, "تاريخ البداية يجب أن يكون قبل أو يساوي تاريخ النهاية");
+        throw new AppError(
+          400,
+          locale === "ar"
+            ? "تاريخ البداية يجب أن يكون قبل أو يساوي تاريخ النهاية"
+            : "Start date must be before or equal to end date",
+        );
       }
 
       const durationMs = endDate.getTime() - startDate.getTime() + 24 * 60 * 60 * 1000;
@@ -240,15 +264,18 @@ export async function resolveReportPeriodDates(
         endDate,
         prevStartDate,
         prevEndDate,
-        periodLabel: "فترة مخصصة",
-        prevPeriodLabel: "الفترة السابقة المماثلة",
+        periodLabel: locale === "ar" ? "فترة مخصصة" : "Custom Range",
+        prevPeriodLabel: locale === "ar" ? "الفترة السابقة المماثلة" : "Previous Comparable Period",
         period: "custom",
         cycle: null,
       };
     }
 
     default:
-      throw new AppError(400, "نوع الفترة المحددة غير مدعوم");
+      throw new AppError(
+        400,
+        locale === "ar" ? "نوع الفترة المحددة غير مدعوم" : "Unsupported report period type",
+      );
   }
 }
 
@@ -296,9 +323,11 @@ function buildExpenseWhere(
 export async function generateFinancialReport(
   userId: string,
   input: ReportQueryInput,
+  locale: BackendLocale = "en",
 ) {
+  const intlLocale = locale === "ar" ? "ar-PS" : "en-US";
   // 1. Resolve date boundaries and comparison period
-  const periodInfo = await resolveReportPeriodDates(userId, input);
+  const periodInfo = await resolveReportPeriodDates(userId, input, locale);
   const { startDate, endDate, prevStartDate, prevEndDate, cycle } = periodInfo;
 
   // 2. Fetch User Settings (currency, renewal day)
@@ -414,17 +443,15 @@ export async function generateFinancialReport(
       !group.categoryId &&
       (!group.categoryNameSnapshot ||
         group.categoryNameSnapshot === "غير مصنف" ||
-        group.categoryNameSnapshot === "بدون تصنيف");
+        group.categoryNameSnapshot === "بدون تصنيف" ||
+        group.categoryNameSnapshot === "Uncategorized");
 
     const isDeleted = !isOriginallyUncategorized && (!group.categoryId || !activeCat);
     const isArchived = Boolean(activeCat?.isArchived);
 
-    // Fallback name: current category name -> snapshot -> "بدون تصنيف"
     const displayName =
       activeCat?.name ??
-      (group.categoryNameSnapshot && group.categoryNameSnapshot.trim() !== ""
-        ? group.categoryNameSnapshot
-        : "بدون تصنيف");
+      localizeUncategorizedName(group.categoryNameSnapshot, locale, "short");
 
     const displayColor =
       activeCat?.color ?? (isDeleted ? "#DC2626" : group.categoryId ? "#0D9488" : "#64748B");
@@ -498,7 +525,7 @@ export async function generateFinancialReport(
 
     bucketMap.forEach((val, key) => {
       const d = new Date(key);
-      const dayName = new Intl.DateTimeFormat("ar-PS", {
+      const dayName = new Intl.DateTimeFormat(intlLocale, {
         weekday: "short",
         day: "numeric",
         month: "numeric",
@@ -519,7 +546,10 @@ export async function generateFinancialReport(
       const weekEnd = new Date(
         Math.min(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000, endDate.getTime()),
       );
-      const label = `أسبوع ${weekIndex} (${weekStart.getUTCDate()}/${weekStart.getUTCMonth() + 1})`;
+      const label =
+        locale === "ar"
+          ? `أسبوع ${weekIndex} (${weekStart.getUTCDate()}/${weekStart.getUTCMonth() + 1})`
+          : `Week ${weekIndex} (${weekStart.getUTCMonth() + 1}/${weekStart.getUTCDate()})`;
       const dateKey = weekStart.toISOString().slice(0, 10);
 
       let weekAmount = 0;
@@ -554,7 +584,7 @@ export async function generateFinancialReport(
       const mEnd = new Date(Date.UTC(mY, mM + 1, 0));
       const key = `${mY}-${String(mM + 1).padStart(2, "0")}`;
 
-      const label = new Intl.DateTimeFormat("ar-PS", {
+      const label = new Intl.DateTimeFormat(intlLocale, {
         month: "short",
         year: "numeric",
       }).format(curMonth);
@@ -640,7 +670,10 @@ export async function generateFinancialReport(
     id: exp.id,
     amount: Number(exp.amount),
     categoryId: exp.categoryId,
-    categoryName: exp.category?.name ?? exp.categoryNameSnapshot,
+    categoryName: localizeUncategorizedName(
+      exp.category?.name ?? exp.categoryNameSnapshot,
+      locale,
+    ),
     categoryIcon: exp.category?.icon ?? null,
     categoryColor: exp.category?.color ?? null,
     description: exp.description,

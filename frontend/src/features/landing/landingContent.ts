@@ -522,7 +522,7 @@ export const LANDING_COPY: Record<LandingLocale, LandingCopy> = {
       comparisonTitle: "Current vs. Previous Cycle",
       comparisonSub: "Consistent reduction in discretionary spend over two cycles",
       comparisonBadge: "+12.4% Saved",
-      cycleNote: "Flexible cycle: Day 1 – 31 • Currencies: ₪ / $ / JOD / €",
+      cycleNote: "Flexible cycle: Day 1 – 31 • Currencies: ₪ / $ / JD / €",
     },
     brandStory: {
       eyebrow: "Why Masroofi",

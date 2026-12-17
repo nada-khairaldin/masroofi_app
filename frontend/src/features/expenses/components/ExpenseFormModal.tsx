@@ -3,15 +3,16 @@
 import * as React from "react";
 import Link from "next/link";
 import { Modal } from "@/components/ui/Modal";
+import { useAuth } from "@/features/auth/AuthContext";
+import { getCurrencyConfig } from "@/config/currency";
 import { useCategories } from "@/features/categories/useCategories";
-import { CategoryIcon } from "@/features/categories/components/CategoryIcon";
 import { formatDateToISO } from "@/lib/formatters/formatDate";
+import { useLocale } from "@/features/i18n/localeStore";
+import { EXPENSES_COPY } from "@/features/i18n/translations/expenses";
 import type { Expense, CreateExpensePayload, UpdateExpensePayload } from "../types";
 import {
-  Wallet,
   Calendar,
   Layers,
-  FileText,
   AlertCircle,
   Loader2,
   PlusCircle,
@@ -36,9 +37,12 @@ export function ExpenseFormModal({
   onSuccess,
 }: ExpenseFormModalProps) {
   const isEditing = Boolean(expenseToEdit);
+  const { user } = useAuth();
   const { categories, isLoading: isCategoriesLoading } = useCategories();
+  const { locale } = useLocale();
+  const t = EXPENSES_COPY[locale].formModal;
+  const currencyCfg = getCurrencyConfig(user?.currency, locale);
 
-  // Form states
   const [amount, setAmount] = React.useState<string>("");
   const [categoryId, setCategoryId] = React.useState<string>("");
   const [date, setDate] = React.useState<string>("");
@@ -46,8 +50,11 @@ export function ExpenseFormModal({
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-  // Initialize or reset form when modal opens or expenseToEdit changes
-  React.useEffect(() => {
+  const modalResetKey = isOpen ? (expenseToEdit?.id ?? "new") : "closed";
+  const [prevModalResetKey, setPrevModalResetKey] = React.useState<string>(modalResetKey);
+
+  if (modalResetKey !== prevModalResetKey) {
+    setPrevModalResetKey(modalResetKey);
     if (isOpen) {
       if (expenseToEdit) {
         setAmount(String(expenseToEdit.amount));
@@ -63,7 +70,7 @@ export function ExpenseFormModal({
       }
       setErrorMessage(null);
     }
-  }, [isOpen, expenseToEdit]);
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,17 +78,17 @@ export function ExpenseFormModal({
 
     const parsedAmount = parseFloat(amount);
     if (Number.isNaN(parsedAmount) || parsedAmount <= 0) {
-      setErrorMessage("يرجى إدخال مبلغ صحيح أكبر من الصفر.");
+      setErrorMessage(t.invalidAmount);
       return;
     }
 
     if (!date) {
-      setErrorMessage("يرجى تحديد تاريخ المصروف.");
+      setErrorMessage(t.dateRequired);
       return;
     }
 
     if (description.trim().length > 800) {
-      setErrorMessage("لا يمكن أن يتجاوز الوصف 800 حرف.");
+      setErrorMessage(t.descTooLong);
       return;
     }
 
@@ -112,7 +119,7 @@ export function ExpenseFormModal({
       if (err instanceof Error) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage("حدث خطأ غير متوقع أثناء حفظ المصروف.");
+        setErrorMessage(t.errorFallback);
       }
     } finally {
       setIsSubmitting(false);
@@ -129,15 +136,10 @@ export function ExpenseFormModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEditing ? "تعديل المصروف" : "إضافة مصروف جديد"}
-      description={
-        isEditing
-          ? "تعديل تفاصيل المصروف وتحديث الرصيد الفوري"
-          : "تسجيل حركة إنفاق جديدة وربطها بالتصنيف والميزانية"
-      }
+      title={isEditing ? t.editTitle : t.createTitle}
+      description={isEditing ? t.editDescription : t.createDescription}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Error notification banner */}
         {errorMessage && (
           <div
             role="alert"
@@ -154,7 +156,7 @@ export function ExpenseFormModal({
             htmlFor="expense-amount"
             className="block text-xs font-bold text-text-primary"
           >
-            المبلغ <span className="text-status-danger">*</span>
+            {t.amountLabel} <span className="text-status-danger">*</span>
           </label>
           <div className="relative">
             <input
@@ -168,10 +170,10 @@ export function ExpenseFormModal({
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0.00"
               disabled={isSubmitting}
-              className="w-full min-h-[46px] px-3.5 pe-12 rounded-xl border border-border bg-surface text-base font-bold text-brand-primary dark:text-foreground placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-teal transition-all"
+              className="w-full min-h-[46px] px-3.5 pe-16 rounded-xl border border-border bg-surface text-base font-bold text-brand-primary dark:text-foreground placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-teal transition-all"
             />
             <div className="absolute inset-y-0 end-0 flex items-center pe-3.5 pointer-events-none text-xs font-bold text-brand-teal">
-              ₪ ILS
+              {currencyCfg.symbol} {currencyCfg.code}
             </div>
           </div>
         </div>
@@ -183,7 +185,7 @@ export function ExpenseFormModal({
               htmlFor="expense-category"
               className="block text-xs font-bold text-text-primary"
             >
-              التصنيف
+              {t.categoryLabel}
             </label>
             {categories.length === 0 && !isCategoriesLoading && (
               <Link
@@ -192,7 +194,7 @@ export function ExpenseFormModal({
                 className="text-[11px] font-semibold text-brand-teal hover:underline inline-flex items-center gap-1"
               >
                 <PlusCircle className="w-3 h-3" />
-                <span>إضافة تصنيف جديد</span>
+                <span>{t.addCategoryLink}</span>
               </Link>
             )}
           </div>
@@ -205,10 +207,10 @@ export function ExpenseFormModal({
               disabled={isSubmitting || isCategoriesLoading}
               className="w-full min-h-[46px] px-3.5 rounded-xl border border-border bg-surface text-xs font-medium text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-teal transition-all appearance-none cursor-pointer"
             >
-              <option value="">بدون تصنيف (غير مصنف)</option>
+              <option value="">{t.uncategorizedOption}</option>
               {categories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
-                  {cat.name} {cat.limit ? `(سقف: ₪${cat.limit})` : ""}
+                  {cat.name} {cat.limit ? `(${t.limitPrefix} ${currencyCfg.symbol}${cat.limit})` : ""}
                 </option>
               ))}
             </select>
@@ -225,22 +227,22 @@ export function ExpenseFormModal({
               htmlFor="expense-date"
               className="block text-xs font-bold text-text-primary"
             >
-              تاريخ العملية <span className="text-status-danger">*</span>
+              {t.dateLabel} <span className="text-status-danger">*</span>
             </label>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => handleQuickDate(0)}
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface-muted hover:bg-brand-teal/10 hover:text-brand-teal transition-colors"
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface-muted hover:bg-brand-teal/10 hover:text-brand-teal transition-colors cursor-pointer"
               >
-                اليوم
+                {t.today}
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickDate(1)}
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface-muted hover:bg-brand-teal/10 hover:text-brand-teal transition-colors"
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface-muted hover:bg-brand-teal/10 hover:text-brand-teal transition-colors cursor-pointer"
               >
-                أمس
+                {t.yesterday}
               </button>
             </div>
           </div>
@@ -268,7 +270,8 @@ export function ExpenseFormModal({
               htmlFor="expense-description"
               className="block text-xs font-bold text-text-primary"
             >
-              الوصف والبيان <span className="text-[11px] font-normal text-text-muted">(اختياري)</span>
+              {t.descriptionLabel}{" "}
+              <span className="text-[11px] font-normal text-text-muted">{t.optionalTag}</span>
             </label>
             <span className="text-[10px] text-text-muted">
               {description.length}/800
@@ -282,38 +285,38 @@ export function ExpenseFormModal({
               maxLength={800}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="مثال: فاتورة الكهرباء، مشتريات سوبرماركت، وجبة غداء..."
+              placeholder={t.descriptionPlaceholder}
               disabled={isSubmitting}
               className="w-full p-3 rounded-xl border border-border bg-surface text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-teal transition-all resize-none"
             />
           </div>
         </div>
 
-        {/* Form Actions (Min touch target 44px) */}
+        {/* Form Actions */}
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-2.5 pt-3 border-t border-border/60">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-border bg-surface text-xs font-semibold text-text-secondary hover:bg-surface-muted active:scale-95 transition-all touch-manipulation inline-flex items-center justify-center"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-border bg-surface text-xs font-semibold text-text-secondary hover:bg-surface-muted active:scale-95 transition-all touch-manipulation inline-flex items-center justify-center cursor-pointer"
           >
-            إلغاء
+            {t.cancel}
           </button>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="min-h-[44px] px-6 py-2.5 rounded-xl bg-brand-primary text-white text-xs font-bold hover:bg-brand-primary-hover active:scale-95 transition-all touch-manipulation inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-60"
+            className="min-h-[44px] px-6 py-2.5 rounded-xl bg-brand-primary text-white text-xs font-bold hover:bg-brand-primary-hover active:scale-95 transition-all touch-manipulation inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 cursor-pointer"
           >
             {isSubmitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>جاري الحفظ...</span>
+                <span>{t.saving}</span>
               </>
             ) : (
               <>
                 <Check className="w-4 h-4" />
-                <span>{isEditing ? "حفظ التعديلات" : "إضافة المصروف"}</span>
+                <span>{isEditing ? t.saveChanges : t.addExpense}</span>
               </>
             )}
           </button>

@@ -1,6 +1,10 @@
+import type { AppLocale } from "@/features/i18n/types";
+
 export interface CurrencyConfig {
   code: string;
   symbol: string;
+  symbolAr: string;
+  symbolEn: string;
   nameAr: string;
   nameEn: string;
   locale: string;
@@ -12,6 +16,8 @@ export const SUPPORTED_CURRENCIES: Record<string, CurrencyConfig> = {
   ILS: {
     code: "ILS",
     symbol: "₪",
+    symbolAr: "₪",
+    symbolEn: "₪",
     nameAr: "شيكل إسرائيلي جديد",
     nameEn: "Israeli New Shekel",
     locale: "ar-IL",
@@ -21,6 +27,8 @@ export const SUPPORTED_CURRENCIES: Record<string, CurrencyConfig> = {
   USD: {
     code: "USD",
     symbol: "$",
+    symbolAr: "$",
+    symbolEn: "$",
     nameAr: "دولار أمريكي",
     nameEn: "US Dollar",
     locale: "en-US",
@@ -29,7 +37,9 @@ export const SUPPORTED_CURRENCIES: Record<string, CurrencyConfig> = {
   },
   JOD: {
     code: "JOD",
-    symbol: "د.أ",
+    symbol: "JD",
+    symbolAr: "د.أ",
+    symbolEn: "JD",
     nameAr: "دينار أردني",
     nameEn: "Jordanian Dinar",
     locale: "ar-JO",
@@ -39,6 +49,8 @@ export const SUPPORTED_CURRENCIES: Record<string, CurrencyConfig> = {
   EUR: {
     code: "EUR",
     symbol: "€",
+    symbolAr: "€",
+    symbolEn: "€",
     nameAr: "يورو",
     nameEn: "Euro",
     locale: "de-DE",
@@ -50,6 +62,8 @@ export const SUPPORTED_CURRENCIES: Record<string, CurrencyConfig> = {
 export const defaultCurrency: CurrencyConfig = {
   code: "ILS",
   symbol: "₪",
+  symbolAr: "₪",
+  symbolEn: "₪",
   nameAr: "شيكل إسرائيلي جديد",
   nameEn: "Israeli New Shekel",
   locale: "ar-IL",
@@ -57,10 +71,23 @@ export const defaultCurrency: CurrencyConfig = {
   fractionDigits: 2,
 };
 
-export function getCurrencyConfig(code?: string | null): CurrencyConfig {
-  if (!code) return defaultCurrency;
+export function getCurrencyConfig(code?: string | null, locale: AppLocale = "en"): CurrencyConfig {
+  if (!code) {
+    return {
+      ...defaultCurrency,
+      symbol: locale === "ar" ? defaultCurrency.symbolAr : defaultCurrency.symbolEn,
+    };
+  }
   const upper = String(code).toUpperCase().trim();
-  return SUPPORTED_CURRENCIES[upper] || defaultCurrency;
+  const base = SUPPORTED_CURRENCIES[upper] || defaultCurrency;
+  return {
+    ...base,
+    symbol: locale === "ar" ? base.symbolAr : base.symbolEn,
+  };
+}
+
+export function getCurrencySymbol(code?: string | null, locale: AppLocale = "en"): string {
+  return getCurrencyConfig(code, locale).symbol;
 }
 
 const currencyModule = {

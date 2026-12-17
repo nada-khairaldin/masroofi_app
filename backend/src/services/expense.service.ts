@@ -8,6 +8,7 @@ import type {
   ExpenseFilters,
 } from "../schemas/expense.schema.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { type BackendLocale, localizeUncategorizedName } from "../utils/locale.js";
 
 export interface FormattedExpense {
   id: string;
@@ -24,28 +25,34 @@ export interface FormattedExpense {
   updatedAt: Date;
 }
 
-function formatExpense(expense: {
-  id: string;
-  amount: Prisma.Decimal;
-  categoryId: string | null;
-  categoryNameSnapshot: string;
-  description: string | null;
-  expenseDate: Date;
-  budgetCycleId: string;
-  createdAt: Date;
-  updatedAt: Date;
-  category?: {
+function formatExpense(
+  expense: {
     id: string;
-    name: string;
-    icon: string | null;
-    color: string | null;
-  } | null;
-}): FormattedExpense {
+    amount: Prisma.Decimal;
+    categoryId: string | null;
+    categoryNameSnapshot: string;
+    description: string | null;
+    expenseDate: Date;
+    budgetCycleId: string;
+    createdAt: Date;
+    updatedAt: Date;
+    category?: {
+      id: string;
+      name: string;
+      icon: string | null;
+      color: string | null;
+    } | null;
+  },
+  locale?: BackendLocale,
+): FormattedExpense {
+  const rawCategoryName = expense.category?.name ?? expense.categoryNameSnapshot;
   return {
     id: expense.id,
     amount: Number(expense.amount),
     categoryId: expense.categoryId,
-    categoryName: expense.category?.name ?? expense.categoryNameSnapshot,
+    categoryName: locale
+      ? localizeUncategorizedName(rawCategoryName, locale)
+      : rawCategoryName,
     categoryIcon: expense.category?.icon ?? null,
     categoryColor: expense.category?.color ?? null,
     description: expense.description,
@@ -57,7 +64,11 @@ function formatExpense(expense: {
   };
 }
 
-export async function fetchExpenses(userId: string, filters: ExpenseFilters) {
+export async function fetchExpenses(
+  userId: string,
+  filters: ExpenseFilters,
+  locale?: BackendLocale,
+) {
   let categoryCondition: Prisma.ExpenseWhereInput = {};
   if (filters.categoryId === "none" || filters.categoryId === "uncategorized") {
     categoryCondition = { categoryId: null };
@@ -122,7 +133,7 @@ export async function fetchExpenses(userId: string, filters: ExpenseFilters) {
   });
 
   return {
-    data: rawExpenses.map(formatExpense),
+    data: rawExpenses.map((e) => formatExpense(e, locale)),
     pagination: {
       page,
       limit,
@@ -136,6 +147,7 @@ export async function fetchExpenses(userId: string, filters: ExpenseFilters) {
 export async function fetchExpenseById(
   userId: string,
   id: string,
+  locale?: BackendLocale,
 ): Promise<FormattedExpense | null> {
   const expense = await prisma.expense.findFirst({
     where: {
@@ -154,13 +166,14 @@ export async function fetchExpenseById(
     },
   });
 
-  return expense ? formatExpense(expense) : null;
+  return expense ? formatExpense(expense, locale) : null;
 }
 
 export async function addExpense(
   userId: string,
   input: CreateExpenseInput,
   idempotencyKey?: string,
+  locale?: BackendLocale,
 ): Promise<FormattedExpense> {
   const normalizedKey = idempotencyKey?.trim() || input.idempotencyKey?.trim() || null;
 
@@ -239,7 +252,7 @@ export async function addExpense(
         },
       });
 
-      const formatted = formatExpense(created);
+      const formatted = formatExpense(created, locale);
 
       await tx.idempotencyKey.create({
         data: {
@@ -303,13 +316,14 @@ export async function addExpense(
     },
   });
 
-  return formatExpense(expense);
+  return formatExpense(expense, locale);
 }
 
 export async function updateExpense(
   userId: string,
   id: string,
   input: UpdateExpenseInput,
+  locale?: BackendLocale,
 ): Promise<FormattedExpense | null> {
   const existing = await prisma.expense.findFirst({
     where: {
@@ -403,7 +417,7 @@ export async function updateExpense(
     },
   });
 
-  return formatExpense(updated);
+  return formatExpense(updated, locale);
 }
 
 export async function removeExpense(

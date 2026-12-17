@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { useExpenses } from "@/features/expenses/useExpenses";
+import { useLocale } from "@/features/i18n/localeStore";
+import { EXPENSES_COPY } from "@/features/i18n/translations/expenses";
 import type { Expense, ExpenseFilters } from "@/features/expenses/types";
 import { ExpenseCard } from "@/features/expenses/components/ExpenseCard";
 import { ExpenseFormModal } from "@/features/expenses/components/ExpenseFormModal";
@@ -11,7 +13,6 @@ import { ExpensesSummaryCards } from "@/features/expenses/components/ExpensesSum
 import { EmptyExpensesState } from "@/features/expenses/components/EmptyExpensesState";
 import { ExpenseSkeleton } from "@/features/expenses/components/ExpenseSkeleton";
 import {
-  Receipt,
   Plus,
   ChevronRight,
   ChevronLeft,
@@ -20,6 +21,11 @@ import {
 } from "lucide-react";
 
 export default function ExpensesPage() {
+  const { locale, isRtl } = useLocale();
+  const t = EXPENSES_COPY[locale].page;
+  const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
+  const NextIcon = isRtl ? ChevronLeft : ChevronRight;
+
   // Filters and pagination state
   const [filters, setFilters] = React.useState<ExpenseFilters>({
     page: 1,
@@ -93,24 +99,22 @@ export default function ExpensesPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
             <h2 className="text-2xl font-extrabold tracking-tight text-brand-primary dark:text-foreground">
-              سجل المصروفات
+              {t.title}
             </h2>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-brand-teal/10 text-brand-teal font-semibold">
-              {pagination.total} حركة مسجلة
+              {t.totalCount(pagination.total)}
             </span>
           </div>
-          <p className="text-xs text-text-secondary">
-            متابعة شاملة لجميع المصروفات اليومية مع خيارات التصفية والفرز والتقسيم
-          </p>
+          <p className="text-xs text-text-secondary">{t.subtitle}</p>
         </div>
 
         <button
           type="button"
           onClick={handleOpenCreate}
-          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-brand-primary text-white text-xs font-bold hover:bg-brand-primary-hover active:scale-95 transition-all inline-flex items-center justify-center gap-2 shadow-sm touch-manipulation shrink-0"
+          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-brand-primary text-white text-xs font-bold hover:bg-brand-primary-hover active:scale-95 transition-all inline-flex items-center justify-center gap-2 shadow-sm touch-manipulation shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>إضافة مصروف جديد</span>
+          <span>{t.addNew}</span>
         </button>
       </div>
 
@@ -139,20 +143,18 @@ export default function ExpensesPage() {
             <AlertCircle className="w-6 h-6" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-sm font-bold text-text-primary">
-              تعذر تحميل بيانات المصروفات
-            </h3>
+            <h3 className="text-sm font-bold text-text-primary">{t.errorTitle}</h3>
             <p className="text-xs text-text-secondary max-w-sm">
-              {error || "حدث خطأ أثناء الاتصال بالخادم. يرجى التحقق من اتصالك والمحاولة مرة أخرى."}
+              {error || t.errorFallback}
             </p>
           </div>
           <button
             type="button"
             onClick={() => refetch()}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-hover transition-colors inline-flex items-center gap-2 touch-manipulation"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-hover transition-colors inline-flex items-center gap-2 touch-manipulation cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>إعادة المحاولة</span>
+            <span>{t.retry}</span>
           </button>
         </div>
       ) : expenses.length === 0 ? (
@@ -179,8 +181,7 @@ export default function ExpensesPage() {
           {pagination.totalPages > 1 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-border/60">
               <span className="text-xs text-text-muted text-center sm:text-start">
-                عرض الصفحة <strong>{pagination.page}</strong> من إجمالي{" "}
-                <strong>{pagination.totalPages}</strong> صفحة ({pagination.total} حركة)
+                {t.showingPage(pagination.page, pagination.totalPages, pagination.total)}
               </span>
 
               <div className="flex items-center gap-2">
@@ -190,10 +191,10 @@ export default function ExpensesPage() {
                   onClick={() =>
                     handleFilterChange({ page: Math.max(1, pagination.page - 1) })
                   }
-                  className="min-h-[44px] px-3.5 py-2 rounded-xl border border-border bg-surface text-xs font-semibold text-text-primary hover:bg-surface-muted active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition-all inline-flex items-center gap-1.5 touch-manipulation"
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl border border-border bg-surface text-xs font-semibold text-text-primary hover:bg-surface-muted active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition-all inline-flex items-center gap-1.5 touch-manipulation cursor-pointer"
                 >
-                  <ChevronRight className="w-4 h-4 rtl:rotate-0" />
-                  <span>السابق</span>
+                  <PrevIcon className="w-4 h-4" />
+                  <span>{t.prev}</span>
                 </button>
 
                 <div className="px-3 py-2 text-xs font-bold text-brand-primary dark:text-foreground">
@@ -208,10 +209,10 @@ export default function ExpensesPage() {
                       page: Math.min(pagination.totalPages, pagination.page + 1),
                     })
                   }
-                  className="min-h-[44px] px-3.5 py-2 rounded-xl border border-border bg-surface text-xs font-semibold text-text-primary hover:bg-surface-muted active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition-all inline-flex items-center gap-1.5 touch-manipulation"
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl border border-border bg-surface text-xs font-semibold text-text-primary hover:bg-surface-muted active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition-all inline-flex items-center gap-1.5 touch-manipulation cursor-pointer"
                 >
-                  <span>التالي</span>
-                  <ChevronLeft className="w-4 h-4 rtl:rotate-0" />
+                  <span>{t.next}</span>
+                  <NextIcon className="w-4 h-4" />
                 </button>
               </div>
             </div>

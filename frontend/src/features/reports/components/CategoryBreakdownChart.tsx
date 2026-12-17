@@ -15,6 +15,8 @@ import { Badge } from "@/components/ui/Badge";
 import { formatCurrency } from "@/lib/formatters/formatCurrency";
 import { CategoryIcon } from "@/features/categories/components/CategoryIcon";
 import type { CategoryBreakdownItem } from "../types";
+import { localizeCategoryName, useLocale } from "@/features/i18n/localeStore";
+import { REPORTS_COPY } from "@/features/i18n/translations/reports";
 
 interface CategoryBreakdownChartProps {
   categories: CategoryBreakdownItem[];
@@ -28,6 +30,8 @@ interface CustomTooltipProps {
 }
 
 function CategoryCustomTooltip({ active, payload, currency }: CustomTooltipProps & { currency?: string }) {
+  const { locale } = useLocale();
+  const copy = REPORTS_COPY[locale].categoryBreakdown;
   if (active && payload && payload.length > 0) {
     const item = payload[0].payload;
     return (
@@ -37,23 +41,25 @@ function CategoryCustomTooltip({ active, payload, currency }: CustomTooltipProps
             className="w-3 h-3 rounded-full shrink-0"
             style={{ backgroundColor: item.color }}
           />
-          <span className="font-bold text-text-primary">{item.name}</span>
+          <span className="font-bold text-text-primary">
+            {localizeCategoryName(item.name, locale)}
+          </span>
         </div>
         <div className="text-text-secondary text-[11px] space-y-0.5">
           <p>
-            المبلغ:{" "}
+            {copy.amountLabel}{" "}
             <span className="font-semibold text-text-primary">
               {formatCurrency(item.totalAmount, { currencyCode: currency })}
             </span>
           </p>
           <p>
-            النسبة من الإجمالي:{" "}
+            {copy.shareLabel}{" "}
             <span className="font-semibold text-brand-teal">
               {item.percentage}%
             </span>
           </p>
           <p>
-            عدد المعاملات:{" "}
+            {copy.countLabel}{" "}
             <span className="font-semibold text-text-primary">
               {item.expenseCount}
             </span>
@@ -70,6 +76,8 @@ export function CategoryBreakdownChart({
   totalSpending,
   currency,
 }: CategoryBreakdownChartProps) {
+  const { locale } = useLocale();
+  const copy = REPORTS_COPY[locale].categoryBreakdown;
   const { resolvedTheme } = useTheme();
   const mounted = React.useSyncExternalStore(
     () => () => {},
@@ -85,16 +93,16 @@ export function CategoryBreakdownChart({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <PieIcon className="w-4 h-4 text-brand-teal" />
-            <span>توزيع النفقات حسب التصنيف</span>
+            <span>{copy.title}</span>
           </CardTitle>
           <CardDescription>
-            نسبة إنفاق كل فئة وتصنيف مالي
+            {copy.subtitleEmpty}
           </CardDescription>
         </CardHeader>
         <CardContent className="h-64 flex flex-col items-center justify-center text-center p-6 text-text-secondary">
           <HelpCircle className="w-10 h-10 stroke-[1.5] text-text-secondary/50 mb-2" />
-          <p className="text-sm font-semibold text-text-primary">لا توجد نفقات مسجلة</p>
-          <p className="text-xs mt-1">لم يتم تسجيل أي مصروفات في الفترة المحددة لعرض توزيع التصنيفات.</p>
+          <p className="text-sm font-semibold text-text-primary">{copy.emptyTitle}</p>
+          <p className="text-xs mt-1">{copy.emptyDesc}</p>
         </CardContent>
       </Card>
     );
@@ -110,10 +118,10 @@ export function CategoryBreakdownChart({
           <div>
             <CardTitle className="flex items-center gap-2 text-base">
               <PieIcon className="w-4 h-4 text-brand-teal" />
-              <span>توزيع النفقات حسب التصنيف</span>
+              <span>{copy.title}</span>
             </CardTitle>
             <CardDescription className="text-xs">
-              توزيع {sortedCategories.length} تصنيفات بإجمالي {formatCurrency(totalSpending, { currencyCode: currency })}
+              {copy.subtitleWithData(sortedCategories.length, formatCurrency(totalSpending, { currencyCode: currency }))}
             </CardDescription>
           </div>
         </div>
@@ -121,7 +129,7 @@ export function CategoryBreakdownChart({
 
       <CardContent className="space-y-4 pt-1">
         {/* Donut Chart with responsive wrapper */}
-        <div className="h-56 sm:h-64 w-full relative">
+        <div className="h-56 sm:h-64 w-full relative" dir="ltr">
           {mounted ? (
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -150,13 +158,13 @@ export function CategoryBreakdownChart({
             </ResponsiveContainer>
           ) : (
             <div className="h-full w-full flex items-center justify-center text-xs text-text-secondary">
-              جاري تجهيز الرسم البياني...
+              {copy.initializing}
             </div>
           )}
 
           {/* Centered Total inside Donut */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-            <span className="text-[11px] text-text-secondary font-medium">الإجمالي</span>
+            <span className="text-[11px] text-text-secondary font-medium">{copy.totalCenter}</span>
             <span className="text-sm sm:text-base font-bold text-text-primary px-2">
               {formatCurrency(totalSpending, { currencyCode: currency })}
             </span>
@@ -164,7 +172,7 @@ export function CategoryBreakdownChart({
         </div>
 
         {/* Detailed Breakdown List */}
-        <div className="space-y-2 max-h-64 overflow-y-auto pr-1 scrollbar-thin divide-y divide-border/60">
+        <div className="space-y-2 max-h-64 overflow-y-auto pe-1 scrollbar-thin divide-y divide-border/60">
           {sortedCategories.map((cat, idx) => (
             <div
               key={`${cat.categoryId ?? idx}-${cat.name}`}
@@ -179,23 +187,23 @@ export function CategoryBreakdownChart({
                 <div className="truncate">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="font-semibold text-text-primary truncate">
-                      {cat.name}
+                      {localizeCategoryName(cat.name, locale)}
                     </span>
                     {cat.isDeleted && (
                       <Badge variant="danger" size="sm" className="text-[10px] py-0 px-1.5 gap-0.5">
                         <Trash2 className="w-2.5 h-2.5" />
-                        <span>محذوف سابقاً</span>
+                        <span>{copy.deletedTag}</span>
                       </Badge>
                     )}
                     {cat.isArchived && (
                       <Badge variant="neutral" size="sm" className="text-[10px] py-0 px-1.5 gap-0.5">
                         <Archive className="w-2.5 h-2.5" />
-                        <span>مؤرشف</span>
+                        <span>{copy.archivedTag}</span>
                       </Badge>
                     )}
                   </div>
                   <span className="text-[11px] text-text-secondary">
-                    {cat.expenseCount} معاملة ({cat.percentage}%)
+                    {copy.transactionsSummary(cat.expenseCount, cat.percentage)}
                   </span>
                 </div>
               </div>

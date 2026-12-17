@@ -4,8 +4,10 @@ import * as React from "react";
 import type { Expense } from "../types";
 import { formatCurrency } from "@/lib/formatters/formatCurrency";
 import { formatDate } from "@/lib/formatters/formatDate";
+import { localizeCategoryName, useLocale } from "@/features/i18n/localeStore";
+import { EXPENSES_COPY } from "@/features/i18n/translations/expenses";
 import { CategoryIcon } from "@/features/categories/components/CategoryIcon";
-import { Edit2, Trash2, Calendar, FileText } from "lucide-react";
+import { Edit2, Trash2, Calendar } from "lucide-react";
 
 export interface ExpenseCardProps {
   expense: Expense;
@@ -14,6 +16,11 @@ export interface ExpenseCardProps {
 }
 
 export function ExpenseCard({ expense, onEdit, onDelete }: ExpenseCardProps) {
+  const { locale } = useLocale();
+  const t = EXPENSES_COPY[locale].card;
+
+  const localizedCategoryName = localizeCategoryName(expense.categoryName, locale);
+
   return (
     <div className="group relative flex items-center justify-between p-3 sm:p-4 rounded-2xl border border-border bg-surface hover:border-brand-teal/40 dark:hover:border-brand-teal/30 hover:shadow-xs transition-all gap-2.5 sm:gap-4">
       {/* Start: Category icon + details */}
@@ -26,12 +33,10 @@ export function ExpenseCard({ expense, onEdit, onDelete }: ExpenseCardProps) {
         />
 
         <div className="min-w-0 flex-1 space-y-0.5">
-          {/* Main Description or Category Name */}
           <p className="text-xs sm:text-sm font-bold text-text-primary truncate">
-            {expense.description || expense.categoryName}
+            {expense.description || localizedCategoryName}
           </p>
 
-          {/* Category badge & date */}
           <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] text-text-muted flex-wrap">
             <span
               className="inline-flex items-center font-semibold px-1.5 py-0.2 rounded-md"
@@ -40,14 +45,14 @@ export function ExpenseCard({ expense, onEdit, onDelete }: ExpenseCardProps) {
                 color: expense.categoryColor || "#16856B",
               }}
             >
-              {expense.categoryName}
+              {localizedCategoryName}
             </span>
 
             <span>•</span>
 
             <span className="inline-flex items-center gap-1 text-text-muted">
               <Calendar className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-text-muted/70" />
-              <span>{formatDate(expense.expenseDate || expense.date)}</span>
+              <span>{formatDate(expense.expenseDate || expense.date, undefined, locale)}</span>
             </span>
           </div>
         </div>
@@ -55,21 +60,19 @@ export function ExpenseCard({ expense, onEdit, onDelete }: ExpenseCardProps) {
 
       {/* End: Amount + Actions */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        {/* Prominent Amount */}
         <div className="text-end">
           <span className="text-sm sm:text-lg font-black text-brand-primary dark:text-foreground tracking-tight">
             {formatCurrency(expense.amount)}
           </span>
         </div>
 
-        {/* Action buttons (compact on mobile, touch-friendly) */}
         <div className="flex items-center gap-0.5 sm:gap-1">
           <button
             type="button"
             onClick={() => onEdit(expense)}
-            aria-label={`تعديل مصروف ${expense.categoryName}`}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-text-muted hover:text-brand-teal hover:bg-brand-teal/10 active:scale-95 transition-all flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
-            title="تعديل المصروف"
+            aria-label={t.editAria(localizedCategoryName)}
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-text-muted hover:text-brand-teal hover:bg-brand-teal/10 active:scale-95 transition-all flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal cursor-pointer"
+            title={t.editTitle}
           >
             <Edit2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
@@ -77,9 +80,9 @@ export function ExpenseCard({ expense, onEdit, onDelete }: ExpenseCardProps) {
           <button
             type="button"
             onClick={() => onDelete(expense)}
-            aria-label={`حذف مصروف ${expense.categoryName}`}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-text-muted hover:text-status-danger hover:bg-status-danger-bg active:scale-95 transition-all flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-danger"
-            title="حذف المصروف"
+            aria-label={t.deleteAria(localizedCategoryName)}
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-text-muted hover:text-status-danger hover:bg-status-danger-bg active:scale-95 transition-all flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-danger cursor-pointer"
+            title={t.deleteTitle}
           >
             <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>

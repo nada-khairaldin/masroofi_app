@@ -1,10 +1,14 @@
 import { defaultCurrency, getCurrencyConfig, type CurrencyConfig } from "@/config/currency";
+import { getLocaleSnapshot } from "@/features/i18n/localeStore";
+import type { AppLocale } from "@/features/i18n/types";
 
 export interface FormatCurrencyOptions {
   /** Override default currency configuration */
   currency?: CurrencyConfig;
   /** Currency code (e.g., 'ILS', 'USD', 'JOD', 'EUR') */
   currencyCode?: string | null;
+  /** Optional explicit locale override */
+  locale?: AppLocale;
   /** Whether to show a plus sign for positive numbers */
   showPositiveSign?: boolean;
   /** Custom decimal places (default is currency config's fractionDigits, typically 2) */
@@ -20,11 +24,13 @@ export function formatCurrency(
   amount: number,
   options: FormatCurrencyOptions = {}
 ): string {
+  const activeLocale = options.locale ?? getLocaleSnapshot();
   const cfg =
     options.currency ??
     (options.currencyCode
-      ? (typeof getCurrencyConfig === "function" ? getCurrencyConfig(options.currencyCode) : defaultCurrency)
+      ? (typeof getCurrencyConfig === "function" ? getCurrencyConfig(options.currencyCode, activeLocale) : defaultCurrency)
       : defaultCurrency);
+  const symbol = activeLocale === "ar" ? cfg.symbolAr : cfg.symbolEn;
   const isNegative = amount < 0;
   const absoluteValue = Math.abs(amount);
 
@@ -42,8 +48,8 @@ export function formatCurrency(
 
   // Consistent format with currency symbol
   let result = cfg.symbolPosition === "end"
-    ? `${formattedNumber} ${cfg.symbol}`
-    : `${cfg.symbol} ${formattedNumber}`;
+    ? `${formattedNumber} ${symbol}`
+    : `${symbol} ${formattedNumber}`;
 
   if (isNegative) {
     result = `-${result}`;

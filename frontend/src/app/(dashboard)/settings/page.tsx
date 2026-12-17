@@ -23,6 +23,7 @@ import {
   Lock,
   Mail,
   Calendar,
+  Globe,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -33,54 +34,34 @@ import { type BudgetCycle, type SupportedCurrency } from "@/features/auth/types"
 import { EditDefaultBudgetModal } from "@/components/budget/EditDefaultBudgetModal";
 import { EditCycleBudgetModal } from "@/components/budget/EditCycleBudgetModal";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/features/i18n/localeStore";
+import { COMMON_COPY } from "@/features/i18n/translations/common";
+import { SETTINGS_COPY } from "@/features/i18n/translations/settings";
+import { getCurrencySymbol } from "@/config/currency";
 
-interface CurrencyOption {
-  code: SupportedCurrency;
-  symbol: string;
-  nameAr: string;
-  nameEn: string;
-  description: string;
-}
-
-const CURRENCY_OPTIONS: CurrencyOption[] = [
-  {
-    code: "ILS",
-    symbol: "₪",
-    nameAr: "شيكل إسرائيلي جديد",
-    nameEn: "Israeli Shekel",
-    description: "العملة المتداولة محلياً",
-  },
-  {
-    code: "USD",
-    symbol: "$",
-    nameAr: "دولار أمريكي",
-    nameEn: "US Dollar",
-    description: "الدولار الأمريكي القياسي",
-  },
-  {
-    code: "JOD",
-    symbol: "د.أ",
-    nameAr: "دينار أردني",
-    nameEn: "Jordanian Dinar",
-    description: "الدينار الأردني",
-  },
-  {
-    code: "EUR",
-    symbol: "€",
-    nameAr: "يورو أوروبي",
-    nameEn: "Euro",
-    description: "اليورو الأوروبي الموحد",
-  },
-];
-
-const QUICK_DAYS = [
-  { day: 1, label: "اليوم 1", note: "بداية الشهر" },
-  { day: 15, label: "اليوم 15", note: "منتصف الشهر" },
-  { day: 25, label: "اليوم 25", note: "إيداع الرواتب" },
-  { day: 31, label: "اليوم 31", note: "نهاية الشهر" },
-];
+const CURRENCY_CODES: SupportedCurrency[] = ["ILS", "USD", "JOD", "EUR"];
 
 export default function SettingsPage() {
+  const { locale, isRtl, dateLocale, setLocale } = useLocale();
+  const copy = SETTINGS_COPY[locale];
+  const commonCopy = COMMON_COPY[locale];
+  const secondaryCommonCopy = COMMON_COPY[locale === "ar" ? "en" : "ar"];
+
+  const currencyOptions = React.useMemo(
+    () =>
+      CURRENCY_CODES.map((code) => ({
+        code,
+        symbol: getCurrencySymbol(code, locale),
+        name: commonCopy.currencies[code].name,
+        secondaryName: secondaryCommonCopy.currencies[code].name,
+        description: commonCopy.currencies[code].description,
+      })),
+    [locale, commonCopy, secondaryCommonCopy]
+  );
+
+  const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
+  const NextIcon = isRtl ? ChevronLeft : ChevronRight;
+
   const { user, token, completeBudgetSetup, updateProfile } = useAuth();
 
   const [currentCycle, setCurrentCycle] = React.useState<BudgetCycle | null>(null);
@@ -126,11 +107,11 @@ export default function SettingsPage() {
     selectedRenewalDay !== currentSavedRenewalDay;
 
   const currentCurrencyInfo =
-    CURRENCY_OPTIONS.find((c) => c.code === currentSavedCurrency) || {
+    currencyOptions.find((c) => c.code === currentSavedCurrency) || {
       code: currentSavedCurrency,
       symbol: currentSavedCurrency,
-      nameAr: currentSavedCurrency,
-      nameEn: currentSavedCurrency,
+      name: currentSavedCurrency,
+      secondaryName: currentSavedCurrency,
       description: "",
     };
 
@@ -175,7 +156,7 @@ export default function SettingsPage() {
     const trimmed = nameInput.trim();
 
     if (!trimmed || trimmed.length < 2) {
-      setNameErrorMessage("يجب أن يتكون الاسم من حرفين على الأقل");
+      setNameErrorMessage(copy.profile.nameMinError);
       return;
     }
 
@@ -192,7 +173,7 @@ export default function SettingsPage() {
     try {
       await updateProfile({ name: trimmed });
       setIsEditingName(false);
-      setNameSuccessMessage("تم تحديث اسم المستخدم بنجاح!");
+      setNameSuccessMessage(copy.profile.nameUpdated);
       setTimeout(() => {
         setNameSuccessMessage(null);
       }, 3500);
@@ -200,7 +181,7 @@ export default function SettingsPage() {
       if (err instanceof Error) {
         setNameErrorMessage(err.message);
       } else {
-        setNameErrorMessage("تعذر تحديث الاسم، يرجى المحاولة لاحقاً");
+        setNameErrorMessage(copy.profile.nameErrorFallback);
       }
     } finally {
       setIsSavingName(false);
@@ -222,7 +203,7 @@ export default function SettingsPage() {
         ...(user?.defaultBudgetAmount ? { defaultBudgetAmount: user.defaultBudgetAmount } : {}),
       });
 
-      setSaveSuccessMessage("تم حفظ إعدادات العملة ودورة الميزانية بنجاح!");
+      setSaveSuccessMessage(copy.currencyAndCycle.saveSuccess);
       loadCycle();
 
       setTimeout(() => {
@@ -232,7 +213,7 @@ export default function SettingsPage() {
       if (err instanceof Error) {
         setSaveErrorMessage(err.message);
       } else {
-        setSaveErrorMessage("تعذر حفظ التعديلات، يرجى المحاولة لاحقاً");
+        setSaveErrorMessage(copy.currencyAndCycle.saveErrorFallback);
       }
     } finally {
       setIsSavingSettings(false);
@@ -243,7 +224,7 @@ export default function SettingsPage() {
   const formattedJoinDate = React.useMemo(() => {
     if (!user?.createdAt) return null;
     try {
-      return new Date(user.createdAt).toLocaleDateString("ar-EG", {
+      return new Date(user.createdAt).toLocaleDateString(dateLocale, {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -251,12 +232,12 @@ export default function SettingsPage() {
     } catch {
       return null;
     }
-  }, [user]);
+  }, [user, dateLocale]);
 
   const formattedCycleEndDate = React.useMemo(() => {
     if (!currentCycle?.endDate) return null;
     try {
-      return new Date(currentCycle.endDate).toLocaleDateString("ar-EG", {
+      return new Date(currentCycle.endDate).toLocaleDateString(dateLocale, {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -264,7 +245,7 @@ export default function SettingsPage() {
     } catch {
       return null;
     }
-  }, [currentCycle]);
+  }, [currentCycle, dateLocale]);
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8 pb-12">
@@ -272,24 +253,24 @@ export default function SettingsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-brand-primary dark:text-foreground tracking-tight">
-            الإعدادات والتفضيلات
+            {copy.header.title}
           </h1>
           <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            إدارة بيانات الحساب الشخصي، العملة المركزية، دورة الميزانية الشهرية، ومظهر التطبيق
+            {copy.header.subtitle}
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <Badge variant="primary" size="md" className="gap-1.5 font-bold">
             <Sparkles className="w-3.5 h-3.5 text-brand-teal" />
-            <span>إعدادات النظام</span>
+            <span>{copy.header.badge}</span>
           </Badge>
         </div>
       </div>
 
       <div className="grid gap-6">
         {/* ========================================================
-            SECTION 1 (UX): USER PROFILE & IDENTITY (الملف الشخصي)
+            SECTION 1 (UX): USER PROFILE & IDENTITY
            ======================================================== */}
         <Card className="shadow-xs overflow-hidden">
           <CardHeader className="pb-3 border-b border-border-subtle bg-surface-muted/15">
@@ -300,10 +281,10 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <CardTitle className="text-base sm:text-lg font-bold">
-                    الملف الشخصي والحساب
+                    {copy.profile.title}
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    بيانات المستخدم الأساسية والاسم المعروض في النظام
+                    {copy.profile.subtitle}
                   </CardDescription>
                 </div>
               </div>
@@ -311,7 +292,7 @@ export default function SettingsPage() {
               {user?.budgetSetupCompleted && (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-success-bg border border-status-success/20 text-status-success text-xs font-bold self-start sm:self-auto">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>حساب مفعل ونشط</span>
+                  <span>{copy.profile.activeBadge}</span>
                 </div>
               )}
             </div>
@@ -345,7 +326,7 @@ export default function SettingsPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2 font-semibold text-text-secondary min-w-[130px]">
                   <UserIcon className="w-4 h-4 text-brand-teal" />
-                  <span>الاسم الكامل:</span>
+                  <span>{copy.profile.fullNameLabel}</span>
                 </div>
 
                 <div className="flex-1 max-w-md">
@@ -358,7 +339,7 @@ export default function SettingsPage() {
                           onChange={(e) => setNameInput(e.target.value)}
                           disabled={isSavingName}
                           autoFocus
-                          placeholder="أدخل اسمك الكامل"
+                          placeholder={copy.profile.namePlaceholder}
                           className="w-full px-3.5 py-2 rounded-xl border border-brand-teal bg-surface text-brand-primary dark:text-foreground font-bold text-xs focus:outline-none focus:ring-2 focus:ring-brand-teal"
                         />
                       </div>
@@ -367,14 +348,14 @@ export default function SettingsPage() {
                         type="submit"
                         disabled={isSavingName}
                         className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-brand-teal text-white font-bold text-xs hover:opacity-95 active:scale-95 transition-all disabled:opacity-50"
-                        title="حفظ الاسم الجديد"
+                        title={copy.profile.saveTitle}
                       >
                         {isSavingName ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (
                           <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                         )}
-                        <span>حفظ</span>
+                        <span>{copy.profile.save}</span>
                       </button>
 
                       <button
@@ -386,7 +367,7 @@ export default function SettingsPage() {
                         }}
                         disabled={isSavingName}
                         className="p-2 rounded-xl border border-border bg-surface text-text-muted hover:text-text-primary hover:bg-surface-muted active:scale-95 transition-all"
-                        title="إلغاء التعديل"
+                        title={copy.profile.cancelTitle}
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -394,7 +375,7 @@ export default function SettingsPage() {
                   ) : (
                     <div className="flex items-center justify-between sm:justify-end gap-3">
                       <span className="font-bold text-sm text-brand-primary dark:text-foreground">
-                        {user?.name || "مستخدم مصروفي"}
+                        {user?.name || copy.profile.defaultUserName}
                       </span>
                       <button
                         type="button"
@@ -406,7 +387,7 @@ export default function SettingsPage() {
                         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-muted hover:text-brand-teal text-[11px] font-semibold text-text-secondary transition-colors"
                       >
                         <Edit3 className="w-3 h-3 text-brand-teal" />
-                        <span>تعديل الاسم</span>
+                        <span>{copy.profile.editName}</span>
                       </button>
                     </div>
                   )}
@@ -417,15 +398,15 @@ export default function SettingsPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-3 border-t border-border-subtle">
                 <div className="flex items-center gap-2 font-semibold text-text-secondary">
                   <Mail className="w-4 h-4 text-brand-gold" />
-                  <span>البريد الإلكتروني:</span>
+                  <span>{copy.profile.emailLabel}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs text-brand-primary dark:text-foreground dir-ltr font-medium">
+                  <span dir="ltr" className="font-mono text-xs text-brand-primary dark:text-foreground font-medium">
                     {user?.email || "—"}
                   </span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface border border-border text-[10px] text-text-muted font-medium">
                     <Lock className="w-2.5 h-2.5 text-text-muted" />
-                    <span>مؤمّن</span>
+                    <span>{copy.profile.securedBadge}</span>
                   </span>
                 </div>
               </div>
@@ -435,7 +416,7 @@ export default function SettingsPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-3 border-t border-border-subtle">
                   <div className="flex items-center gap-2 font-semibold text-text-secondary">
                     <Calendar className="w-4 h-4 text-text-muted" />
-                    <span>تاريخ الانضمام:</span>
+                    <span>{copy.profile.joinDateLabel}</span>
                   </div>
                   <span className="text-text-muted font-medium text-xs">
                     {formattedJoinDate}
@@ -458,10 +439,10 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <CardTitle className="text-base sm:text-lg font-bold">
-                    العملة المعتمدة ودورة الميزانية الشهرية
+                    {copy.currencyAndCycle.title}
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    تعديل العملة الرسمية ويوم تجديد الدورة المالية الشهرية لحسابك مباشرة دون مغادرة الصفحة
+                    {copy.currencyAndCycle.subtitle}
                   </CardDescription>
                 </div>
               </div>
@@ -470,7 +451,7 @@ export default function SettingsPage() {
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface border border-border text-xs text-text-secondary font-medium self-start sm:self-auto">
                 <span className="w-2 h-2 rounded-full bg-brand-teal animate-pulse" />
                 <span>
-                  المعتمد حالياً: <strong className="text-brand-primary dark:text-foreground">{currentCurrencyInfo.nameAr} ({currentCurrencyInfo.symbol})</strong> • <strong className="text-brand-primary dark:text-foreground">اليوم {currentSavedRenewalDay}</strong>
+                  {copy.currencyAndCycle.currentPrefix} <strong className="text-brand-primary dark:text-foreground">{currentCurrencyInfo.name} ({currentCurrencyInfo.symbol})</strong> • <strong className="text-brand-primary dark:text-foreground">{copy.currencyAndCycle.dayPrefix} {currentSavedRenewalDay}</strong>
                 </span>
               </div>
             </div>
@@ -504,19 +485,19 @@ export default function SettingsPage() {
               <div className="flex items-center justify-between">
                 <label className="text-xs sm:text-sm font-bold text-brand-primary dark:text-foreground flex items-center gap-1.5">
                   <Coins className="w-4 h-4 text-brand-teal" />
-                  <span>1. العملة المعتمدة في النظام:</span>
+                  <span>{copy.currencyAndCycle.currencyLabel}</span>
                 </label>
                 <span className="text-[11px] text-text-muted">
-                  اختر عملة الحساب المركزية
+                  {copy.currencyAndCycle.currencyHint}
                 </span>
               </div>
 
               <div
                 className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3"
                 role="radiogroup"
-                aria-label="اختيار العملة المعتمدة"
+                aria-label={copy.currencyAndCycle.currencyGroupAria}
               >
-                {CURRENCY_OPTIONS.map((cur) => {
+                {currencyOptions.map((cur) => {
                   const isSelected = selectedCurrency === cur.code;
                   return (
                     <button
@@ -562,12 +543,12 @@ export default function SettingsPage() {
                               : "text-text-primary"
                           )}
                         >
-                          {cur.nameAr}
+                          {cur.name}
                         </div>
                         <div className="flex items-center justify-between text-[10px] text-text-muted font-mono uppercase">
                           <span>{cur.code}</span>
                           <span className="text-[9px] text-text-muted truncate max-w-[80px]">
-                            {cur.nameEn}
+                            {cur.secondaryName}
                           </span>
                         </div>
                       </div>
@@ -582,20 +563,20 @@ export default function SettingsPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <label className="text-xs sm:text-sm font-bold text-brand-primary dark:text-foreground flex items-center gap-1.5">
                   <CalendarDays className="w-4 h-4 text-brand-gold" />
-                  <span>2. يوم تجديد دورة الميزانية الشهرية:</span>
+                  <span>{copy.currencyAndCycle.renewalLabel}</span>
                 </label>
                 <span className="text-[11px] text-text-muted">
-                  اليوم الذي تبدأ فيه الدورة المالية الجديدة شهرياً
+                  {copy.currencyAndCycle.renewalHint}
                 </span>
               </div>
 
               {/* Quick Preset Buttons (Mobile-friendly chips) */}
               <div className="space-y-1.5">
                 <span className="text-[11px] font-semibold text-text-secondary block">
-                  خيارات شائعة وسريعة:
+                  {copy.currencyAndCycle.quickDaysLabel}
                 </span>
                 <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-                  {QUICK_DAYS.map((preset) => {
+                  {copy.currencyAndCycle.quickDays.map((preset) => {
                     const isSelected = selectedRenewalDay === preset.day;
                     return (
                       <button
@@ -630,10 +611,10 @@ export default function SettingsPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div className="space-y-0.5">
                     <span className="text-xs font-bold text-brand-primary dark:text-foreground block">
-                      اليوم المعتمد لتجديد الدورة:
+                      {copy.currencyAndCycle.selectedDayLabel}
                     </span>
                     <span className="text-[11px] text-text-muted">
-                      اختر أي يوم بين 1 و 31 من الشهر التقويمي
+                      {copy.currencyAndCycle.selectedDayHint}
                     </span>
                   </div>
 
@@ -644,14 +625,14 @@ export default function SettingsPage() {
                       onClick={() => handleDayChange(selectedRenewalDay - 1)}
                       disabled={selectedRenewalDay <= 1 || isSavingSettings}
                       className="w-11 h-11 rounded-xl border border-border bg-surface flex items-center justify-center text-text-primary hover:bg-surface-muted active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all focus:outline-none focus:ring-2 focus:ring-brand-teal"
-                      aria-label="اليوم السابق"
+                      aria-label={copy.currencyAndCycle.prevDay}
                     >
-                      <ChevronRight className="w-5 h-5 rtl:rotate-0" />
+                      <PrevIcon className="w-5 h-5" />
                     </button>
 
                     <div className="flex flex-col items-center justify-center min-w-[95px] h-11 rounded-xl bg-surface border border-border px-3 font-mono">
                       <span className="font-black text-base text-brand-primary dark:text-foreground">
-                        اليوم {selectedRenewalDay}
+                        {copy.currencyAndCycle.dayBadgePrefix} {selectedRenewalDay}
                       </span>
                     </div>
 
@@ -660,9 +641,9 @@ export default function SettingsPage() {
                       onClick={() => handleDayChange(selectedRenewalDay + 1)}
                       disabled={selectedRenewalDay >= 31 || isSavingSettings}
                       className="w-11 h-11 rounded-xl border border-border bg-surface flex items-center justify-center text-text-primary hover:bg-surface-muted active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all focus:outline-none focus:ring-2 focus:ring-brand-teal"
-                      aria-label="اليوم التالي"
+                      aria-label={copy.currencyAndCycle.nextDay}
                     >
-                      <ChevronLeft className="w-5 h-5 rtl:rotate-0" />
+                      <NextIcon className="w-5 h-5" />
                     </button>
                   </div>
                 </div>
@@ -678,12 +659,12 @@ export default function SettingsPage() {
                     onChange={(e) => handleDayChange(Number(e.target.value))}
                     disabled={isSavingSettings}
                     className="w-full accent-brand-teal h-2.5 bg-border rounded-lg cursor-pointer transition-all"
-                    aria-label="شريط تمرير يوم تجديد دورة الميزانية"
+                    aria-label={copy.currencyAndCycle.sliderAria}
                   />
                   <div className="flex justify-between text-[10px] text-text-muted mt-1.5 font-mono">
-                    <span>1 (بداية الشهر)</span>
-                    <span>15 (المنتصف)</span>
-                    <span>31 (نهاية الشهر)</span>
+                    <span>{copy.currencyAndCycle.sliderStart}</span>
+                    <span>{copy.currencyAndCycle.sliderMid}</span>
+                    <span>{copy.currencyAndCycle.sliderEnd}</span>
                   </div>
                 </div>
               </div>
@@ -693,13 +674,13 @@ export default function SettingsPage() {
                 <Info className="w-4 h-4 text-brand-teal shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-semibold text-brand-primary dark:text-foreground">
-                    كيف تعمل دورة الميزانية الشهرية؟
+                    {copy.currencyAndCycle.explainTitle}
                   </p>
                   <p>
-                    تبدأ دورتك المالية في اليوم <strong>{selectedRenewalDay}</strong> من كل شهر ميلادي، وتستمر حتى اليوم السابق لبدء الدورة التالية.
+                    {copy.currencyAndCycle.explainBody1} <strong>{selectedRenewalDay}</strong> {copy.currencyAndCycle.explainBody2}
                   </p>
                   <p className="text-[11px] text-text-muted">
-                    ملاحظة ذكية: في الأشهر التي تقل أيامها عن اليوم المختار (مثل شهر فبراير)، يتم اعتماد <strong>اليوم الأخير الفعلي</strong> من الشهر تلقائياً لضمان سلاسة الحسابات.
+                    {copy.currencyAndCycle.explainNote1} <strong>{copy.currencyAndCycle.explainNoteBold}</strong> {copy.currencyAndCycle.explainNote2}
                   </p>
                 </div>
               </div>
@@ -711,12 +692,12 @@ export default function SettingsPage() {
                 {hasCurrencyOrDayChanges ? (
                   <span className="inline-flex items-center gap-1.5 text-xs text-brand-gold font-bold">
                     <span className="w-2 h-2 rounded-full bg-brand-gold animate-pulse" />
-                    <span>لديك تعديلات غير محفوظة على العملة أو يوم التجديد</span>
+                    <span>{copy.currencyAndCycle.unsavedNotice}</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 text-xs text-text-muted font-medium">
                     <CheckCircle2 className="w-3.5 h-3.5 text-status-success" />
-                    <span>الإعدادات الحالية محفوظة ومطابقة للحساب</span>
+                    <span>{copy.currencyAndCycle.syncedNotice}</span>
                   </span>
                 )}
               </div>
@@ -730,7 +711,7 @@ export default function SettingsPage() {
                     className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-border bg-surface text-text-secondary hover:bg-surface-muted text-xs font-semibold active:scale-[0.98] transition-all"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>تراجع عن التعديل</span>
+                    <span>{copy.currencyAndCycle.resetChanges}</span>
                   </button>
                 )}
 
@@ -748,12 +729,12 @@ export default function SettingsPage() {
                   {isSavingSettings ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin text-white" />
-                      <span>جاري حفظ الإعدادات...</span>
+                      <span>{copy.currencyAndCycle.savingSettings}</span>
                     </>
                   ) : (
                     <>
                       <Save className="w-4 h-4" />
-                      <span>حفظ تعديلات العملة والدورة</span>
+                      <span>{copy.currencyAndCycle.saveSettings}</span>
                     </>
                   )}
                 </button>
@@ -763,7 +744,7 @@ export default function SettingsPage() {
         </Card>
 
         {/* ========================================================
-            SECTION 3 (UX): BUDGET PLANS & CYCLES (خطة وسقوف الميزانية)
+            SECTION 3 (UX): BUDGET PLANS & CYCLES
            ======================================================== */}
         <Card className="shadow-xs overflow-hidden">
           <CardHeader className="pb-3 border-b border-border-subtle bg-surface-muted/15">
@@ -773,10 +754,10 @@ export default function SettingsPage() {
               </div>
               <div>
                 <CardTitle className="text-base sm:text-lg font-bold flex items-center gap-2">
-                  <span>خطة وسقوف الميزانية</span>
+                  <span>{copy.budgetPlans.title}</span>
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  إدارة المبالغ المالية المعتمدة للميزانية الافتراضية ودورة الإنفاق النشطة
+                  {copy.budgetPlans.subtitle}
                 </CardDescription>
               </div>
             </div>
@@ -787,16 +768,16 @@ export default function SettingsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <span className="font-semibold text-brand-primary dark:text-foreground block">
-                    الميزانية الشهرية الافتراضية:
+                    {copy.budgetPlans.defaultBudgetLabel}
                   </span>
                   <span className="text-[11px] text-text-muted">
-                    تُطبق تلقائياً على كل دورة جديدة وتحدث الدورة النشطة
+                    {copy.budgetPlans.defaultBudgetHint}
                   </span>
                 </div>
                 <span className="font-mono font-black text-sm sm:text-base text-brand-teal">
                   {defaultBudget !== null
-                    ? `${defaultBudget.toLocaleString()} ${currentCurrencyInfo.symbol}`
-                    : "غير محددة"}
+                    ? `${defaultBudget.toLocaleString("en-US")} ${currentCurrencyInfo.symbol}`
+                    : copy.budgetPlans.unset}
                 </span>
               </div>
 
@@ -804,14 +785,16 @@ export default function SettingsPage() {
                 <div className="flex items-center justify-between pt-2.5 border-t border-border-subtle">
                   <div>
                     <span className="font-semibold text-brand-primary dark:text-foreground block">
-                      ميزانية الدورة النشطة الحالية:
+                      {copy.budgetPlans.activeCycleLabel}
                     </span>
                     <span className="text-[11px] text-text-muted">
-                      مخصصة للدورة الحالية {formattedCycleEndDate ? `(حتى ${formattedCycleEndDate})` : ""}
+                      {formattedCycleEndDate
+                        ? copy.budgetPlans.activeCycleHintUntil(formattedCycleEndDate)
+                        : copy.budgetPlans.activeCycleHintPlain}
                     </span>
                   </div>
                   <span className="font-mono font-black text-sm sm:text-base text-brand-primary dark:text-foreground">
-                    {currentCycle.budgetAmount.toLocaleString()} {currentCurrencyInfo.symbol}
+                    {currentCycle.budgetAmount.toLocaleString("en-US")} {currentCurrencyInfo.symbol}
                   </span>
                 </div>
               )}
@@ -827,7 +810,7 @@ export default function SettingsPage() {
                   className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-xl bg-brand-teal text-white text-xs sm:text-sm font-bold hover:opacity-95 transition-all shadow-sm active:scale-[0.98]"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>تعديل الميزانية الافتراضية</span>
+                  <span>{copy.budgetPlans.editDefaultBtn}</span>
                 </button>
 
                 {/* Action 2: Edit Current Cycle Budget */}
@@ -837,7 +820,7 @@ export default function SettingsPage() {
                   className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-xl bg-brand-primary text-white text-xs sm:text-sm font-bold hover:bg-brand-primary-hover transition-all shadow-sm active:scale-[0.98]"
                 >
                   <Wallet className="w-4 h-4" />
-                  <span>تعديل ميزانية الدورة الحالية فقط</span>
+                  <span>{copy.budgetPlans.editCurrentBtn}</span>
                 </button>
               </div>
 
@@ -845,13 +828,13 @@ export default function SettingsPage() {
               <div className="p-3.5 sm:p-4 rounded-xl border border-border bg-surface-muted/20 text-[11px] text-text-secondary leading-relaxed space-y-1.5">
                 <div className="flex items-center gap-1.5 font-bold text-brand-primary dark:text-foreground">
                   <AlertCircle className="w-3.5 h-3.5 text-brand-teal shrink-0" />
-                  <span>الفرق بين الإجرائين:</span>
+                  <span>{copy.budgetPlans.differenceTitle}</span>
                 </div>
                 <p>
-                  • <strong>الميزانية الافتراضية:</strong> يحفظ القيمة الافتراضية لحسابك، ويحدث فوراً ميزانية الدورة الحالية النشطة، ويُطبق على جميع الدورات المستقبلية تلقائياً.
+                  • <strong>{copy.budgetPlans.defaultExplainPrefix}</strong> {copy.budgetPlans.defaultExplainBody}
                 </p>
                 <p>
-                  • <strong>ميزانية الدورة الحالية:</strong> يخص فقط الدورة الحالية النشطة المنعقدة، ولا يغير الميزانية الافتراضية لحسابك ولا أي دورات سابقة أو قادمة.
+                  • <strong>{copy.budgetPlans.activeExplainPrefix}</strong> {copy.budgetPlans.activeExplainBody}
                 </p>
               </div>
             </div>
@@ -859,7 +842,110 @@ export default function SettingsPage() {
         </Card>
 
         {/* ========================================================
-            SECTION 4 (UX): APP APPEARANCE & THEME (المظهر والسمة)
+            SECTION 4 (UX): LANGUAGE & DIRECTION (اللغة والاتجاه)
+           ======================================================== */}
+        <Card className="shadow-xs overflow-hidden">
+          <CardHeader className="pb-3 border-b border-border-subtle bg-surface-muted/15">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-brand-primary/10 dark:bg-brand-teal/20 text-brand-primary dark:text-brand-teal flex items-center justify-center shrink-0">
+                <Globe className="w-5 h-5" />
+              </div>
+              <div>
+                <CardTitle className="text-base sm:text-lg font-bold">
+                  {copy.languageSection.title}
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  {copy.languageSection.subtitle}
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent className="space-y-4 pt-5">
+            <p className="text-xs text-text-secondary leading-relaxed">
+              {copy.languageSection.description}
+            </p>
+
+            <div
+              className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+              role="radiogroup"
+              aria-label={copy.languageSection.title}
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={locale === "en"}
+                onClick={() => setLocale("en")}
+                className={cn(
+                  "p-4 rounded-2xl border text-start transition-all duration-200 flex items-center justify-between gap-3 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-brand-teal cursor-pointer",
+                  locale === "en"
+                    ? "border-brand-teal bg-brand-teal/10 dark:bg-brand-teal/20 ring-2 ring-brand-teal/30 shadow-xs"
+                    : "border-border bg-surface hover:bg-surface-muted/60 text-text-secondary hover:text-foreground"
+                )}
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-extrabold text-brand-primary dark:text-foreground">
+                      {copy.languageSection.englishTitle}
+                    </span>
+                    <Badge variant={locale === "en" ? "primary" : "neutral"} size="sm">
+                      {copy.languageSection.englishBadge}
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-text-secondary">
+                    {copy.languageSection.englishSub}
+                  </p>
+                </div>
+
+                {locale === "en" ? (
+                  <span className="w-6 h-6 rounded-full bg-brand-teal text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <Check className="w-3.5 h-3.5 stroke-[3]" />
+                  </span>
+                ) : (
+                  <span className="w-5 h-5 rounded-full border border-border shrink-0" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={locale === "ar"}
+                onClick={() => setLocale("ar")}
+                className={cn(
+                  "p-4 rounded-2xl border text-start transition-all duration-200 flex items-center justify-between gap-3 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-brand-teal cursor-pointer",
+                  locale === "ar"
+                    ? "border-brand-teal bg-brand-teal/10 dark:bg-brand-teal/20 ring-2 ring-brand-teal/30 shadow-xs"
+                    : "border-border bg-surface hover:bg-surface-muted/60 text-text-secondary hover:text-foreground"
+                )}
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-extrabold text-brand-primary dark:text-foreground">
+                      {copy.languageSection.arabicTitle}
+                    </span>
+                    <Badge variant={locale === "ar" ? "primary" : "neutral"} size="sm">
+                      {copy.languageSection.arabicBadge}
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-text-secondary">
+                    {copy.languageSection.arabicSub}
+                  </p>
+                </div>
+
+                {locale === "ar" ? (
+                  <span className="w-6 h-6 rounded-full bg-brand-teal text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <Check className="w-3.5 h-3.5 stroke-[3]" />
+                  </span>
+                ) : (
+                  <span className="w-5 h-5 rounded-full border border-border shrink-0" />
+                )}
+              </button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ========================================================
+            SECTION 5 (UX): APP APPEARANCE & THEME
            ======================================================== */}
         <Card className="shadow-xs overflow-hidden">
           <CardHeader className="pb-3 border-b border-border-subtle bg-surface-muted/15">
@@ -869,17 +955,17 @@ export default function SettingsPage() {
               </div>
               <div>
                 <CardTitle className="text-base sm:text-lg font-bold">
-                  مظهر التطبيق والسمة
+                  {copy.appearance.title}
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  التبديل بين الوضع الفاتح والوضع الليلي الداكن
+                  {copy.appearance.subtitle}
                 </CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent className="flex items-center justify-between py-4">
             <span className="text-xs sm:text-sm text-text-secondary">
-              تغيير سمة واجهة مصروفي:
+              {copy.appearance.toggleLabel}
             </span>
             <ThemeToggle />
           </CardContent>

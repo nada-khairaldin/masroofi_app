@@ -6,6 +6,8 @@ import { StatCard } from "@/components/ui/StatCard";
 import { Badge } from "@/components/ui/Badge";
 import { formatCurrency } from "@/lib/formatters/formatCurrency";
 import type { ReportSummary, ReportComparison } from "../types";
+import { useLocale } from "@/features/i18n/localeStore";
+import { REPORTS_COPY } from "@/features/i18n/translations/reports";
 
 interface ReportSummaryCardsProps {
   summary: ReportSummary;
@@ -18,8 +20,10 @@ export function ReportSummaryCards({
   summary,
   comparison,
   currency,
-  isLoading,
 }: ReportSummaryCardsProps) {
+  const { locale } = useLocale();
+  const copy = REPORTS_COPY[locale].summaryCards;
+
   // Determine trend text & variant for comparison badge
   let trendBadge: React.ReactNode = null;
 
@@ -34,7 +38,7 @@ export function ReportSummaryCards({
         size="sm"
         className="text-[10px] py-0 px-1.5"
       >
-        {prefix}{comparison.percentageChange}% مقارنة بـ {comparison.previousPeriodLabel}
+        {copy.comparedTo(`${prefix}${comparison.percentageChange}`, comparison.previousPeriodLabel)}
       </Badge>
     );
   }
@@ -43,7 +47,7 @@ export function ReportSummaryCards({
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
       {/* Total Spending */}
       <StatCard
-        title="إجمالي الإنفاق"
+        title={copy.totalSpending}
         value={formatCurrency(summary.totalSpending, { currencyCode: currency })}
         icon={TrendingDown}
         badge={trendBadge}
@@ -52,11 +56,11 @@ export function ReportSummaryCards({
 
       {/* Transaction Count */}
       <StatCard
-        title="عدد المعاملات"
-        value={summary.expenseCount.toLocaleString("ar-PS")}
+        title={copy.transactionsCount}
+        value={summary.expenseCount.toLocaleString("en-US")}
         hint={
           comparison
-            ? `${comparison.previousExpenseCount} معاملة في ${comparison.previousPeriodLabel}`
+            ? copy.previousTransactionsHint(comparison.previousExpenseCount, comparison.previousPeriodLabel)
             : undefined
         }
         icon={Receipt}
@@ -64,20 +68,20 @@ export function ReportSummaryCards({
 
       {/* Average Transaction */}
       <StatCard
-        title="متوسط المعاملة"
+        title={copy.averageTransaction}
         value={formatCurrency(summary.averageExpense, { currencyCode: currency })}
-        hint="إجمالي الإنفاق مقسوماً على عدد المعاملات"
+        hint={copy.averageHint}
         icon={Calculator}
       />
 
       {/* Highest Expense */}
       <StatCard
-        title="أعلى معاملة مسجلة"
+        title={copy.highestExpense}
         value={formatCurrency(summary.maxExpense, { currencyCode: currency })}
         hint={
           summary.minExpense > 0
-            ? `أدنى نفقة: ${formatCurrency(summary.minExpense, { currencyCode: currency })}`
-            : "ضمن الفترة المحددة"
+            ? copy.minExpenseHint(formatCurrency(summary.minExpense, { currencyCode: currency }))
+            : copy.withinPeriodHint
         }
         icon={ArrowUpRight}
       />

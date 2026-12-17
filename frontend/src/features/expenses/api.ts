@@ -1,4 +1,6 @@
 import { apiClient } from "@/lib/api/client";
+import { getLocaleSnapshot } from "@/features/i18n/localeStore";
+import { EXPENSES_COPY } from "@/features/i18n/translations/expenses";
 import type {
   Expense,
   ExpensesResponse,
@@ -53,7 +55,7 @@ export async function getExpensesApi(
         id: String(item.id),
         amount: Number(item.amount),
         categoryId: item.categoryId ? String(item.categoryId) : null,
-        categoryName: item.categoryName || "غير مصنف",
+        categoryName: item.categoryName || EXPENSES_COPY[getLocaleSnapshot()].uncategorized,
         categoryIcon: item.categoryIcon || null,
         categoryColor: item.categoryColor || null,
         description: item.description || null,
@@ -90,7 +92,7 @@ export async function getExpenseByIdApi(
     id: String(item.id),
     amount: Number(item.amount),
     categoryId: item.categoryId ? String(item.categoryId) : null,
-    categoryName: item.categoryName || "غير مصنف",
+    categoryName: item.categoryName || EXPENSES_COPY[getLocaleSnapshot()].uncategorized,
     categoryIcon: item.categoryIcon || null,
     categoryColor: item.categoryColor || null,
     description: item.description || null,
@@ -121,7 +123,7 @@ export async function createExpenseApi(
     id: String(item.id),
     amount: Number(item.amount),
     categoryId: item.categoryId ? String(item.categoryId) : null,
-    categoryName: item.categoryName || "غير مصنف",
+    categoryName: item.categoryName || EXPENSES_COPY[getLocaleSnapshot()].uncategorized,
     categoryIcon: item.categoryIcon || null,
     categoryColor: item.categoryColor || null,
     description: item.description || null,
@@ -157,7 +159,7 @@ export async function updateExpenseApi(
     id: String(item.id),
     amount: Number(item.amount),
     categoryId: item.categoryId ? String(item.categoryId) : null,
-    categoryName: item.categoryName || "غير مصنف",
+    categoryName: item.categoryName || EXPENSES_COPY[getLocaleSnapshot()].uncategorized,
     categoryIcon: item.categoryIcon || null,
     categoryColor: item.categoryColor || null,
     description: item.description || null,

@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { Receipt, SearchX, Plus, RotateCcw } from "lucide-react";
+import { useLocale } from "@/features/i18n/localeStore";
+import { EXPENSES_COPY } from "@/features/i18n/translations/expenses";
 
 export interface EmptyExpensesStateProps {
   isFiltered: boolean;
@@ -14,6 +16,9 @@ export function EmptyExpensesState({
   onClearFilters,
   onAddExpense,
 }: EmptyExpensesStateProps) {
+  const { locale } = useLocale();
+  const t = EXPENSES_COPY[locale].emptyState;
+
   if (isFiltered) {
     return (
       <div className="flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-dashed border-border bg-surface-muted/30 space-y-3">
@@ -21,21 +26,17 @@ export function EmptyExpensesState({
           <SearchX className="w-6 h-6" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-sm font-bold text-text-primary">
-            لا توجد مصروفات مطابقة للبحث
-          </h3>
-          <p className="text-xs text-text-muted max-w-sm">
-            لم نجد أي حركات مالية مطابقة للفلاتر المحددة (التصنيف، النطاق الزمني، أو المبلغ).
-          </p>
+          <h3 className="text-sm font-bold text-text-primary">{t.filteredTitle}</h3>
+          <p className="text-xs text-text-muted max-w-sm">{t.filteredDesc}</p>
         </div>
         {onClearFilters && (
           <button
             type="button"
             onClick={onClearFilters}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-surface border border-border text-xs font-semibold text-text-primary hover:bg-surface-muted active:scale-95 transition-all inline-flex items-center gap-2 touch-manipulation"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-surface border border-border text-xs font-semibold text-text-primary hover:bg-surface-muted active:scale-95 transition-all inline-flex items-center gap-2 touch-manipulation cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>مسح جميع الفلاتر</span>
+            <span>{t.clearAllFilters}</span>
           </button>
         )}
       </div>
@@ -49,20 +50,18 @@ export function EmptyExpensesState({
       </div>
       <div className="space-y-1.5 max-w-md">
         <h3 className="text-base font-bold text-brand-primary dark:text-foreground">
-          سجل المصروفات فارغ
+          {t.emptyTitle}
         </h3>
-        <p className="text-xs text-text-muted leading-relaxed">
-          لم تسجل أي مصروفات حتى الآن في حسابك. ابدأ بتسجيل أول حركة مصروف يومية لتتبع نفقاتك والتحكم بميزانيتك بدقة.
-        </p>
+        <p className="text-xs text-text-muted leading-relaxed">{t.emptyDesc}</p>
       </div>
       {onAddExpense && (
         <button
           type="button"
           onClick={onAddExpense}
-          className="min-h-[44px] px-6 py-2.5 rounded-xl bg-brand-primary text-white text-xs font-bold hover:bg-brand-primary-hover active:scale-95 transition-all inline-flex items-center gap-2 shadow-sm touch-manipulation"
+          className="min-h-[44px] px-6 py-2.5 rounded-xl bg-brand-primary text-white text-xs font-bold hover:bg-brand-primary-hover active:scale-95 transition-all inline-flex items-center gap-2 shadow-sm touch-manipulation cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>إضافة أول مصروف الآن</span>
+          <span>{t.addFirstExpense}</span>
         </button>
       )}
     </div>

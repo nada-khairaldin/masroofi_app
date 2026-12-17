@@ -4,6 +4,9 @@ import * as React from "react";
 import { Modal } from "@/components/ui/Modal";
 import { useAuth } from "@/features/auth/AuthContext";
 import { updateCurrentCycleBudgetApi, updateCycleBudgetByIdApi } from "@/features/auth/api";
+import { useLocale } from "@/features/i18n/localeStore";
+import { DASHBOARD_COPY } from "@/features/i18n/translations/dashboard";
+import { getCurrencySymbol } from "@/config/currency";
 import { Loader2, CheckCircle2, AlertCircle, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +32,8 @@ function EditCycleBudgetModalContent({
   onSuccess?: (newAmount: number) => void;
 }) {
   const { user, token } = useAuth();
+  const { locale } = useLocale();
+  const t = DASHBOARD_COPY[locale].editCycleModal;
   const [amount, setAmount] = React.useState<string>(() => {
     if (initialAmount) return String(initialAmount);
     if (user?.defaultBudgetAmount) return String(user.defaultBudgetAmount);
@@ -38,14 +43,7 @@ function EditCycleBudgetModalContent({
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [isSuccess, setIsSuccess] = React.useState(false);
 
-  const currencySymbol =
-    user?.currency === "USD"
-      ? "$"
-      : user?.currency === "EUR"
-      ? "€"
-      : user?.currency === "JOD"
-      ? "د.أ"
-      : "₪";
+  const currencySymbol = getCurrencySymbol(user?.currency, locale);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,12 +53,12 @@ function EditCycleBudgetModalContent({
     const parsedAmount = parseFloat(amount);
 
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      setErrorMessage("يرجى إدخال مبلغ ميزانية صحيح أكبر من الصفر");
+      setErrorMessage(t.invalidAmount);
       return;
     }
 
     if (!token) {
-      setErrorMessage("يجب تسجيل الدخول لإجراء التعديل");
+      setErrorMessage(t.loginRequired);
       return;
     }
 
@@ -82,7 +80,7 @@ function EditCycleBudgetModalContent({
       if (err instanceof Error) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage("تعذر تعديل ميزانية الدورة، يرجى المحاولة لاحقاً");
+        setErrorMessage(t.errorFallback);
       }
       setIsSubmitting(false);
     }
@@ -95,17 +93,18 @@ function EditCycleBudgetModalContent({
         <ShieldAlert className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" />
         <div className="space-y-1">
           <span className="font-bold text-brand-primary dark:text-foreground block">
-            نطاق التعديل المستقل للدورة الحالية:
+            {t.scopeTitle}
           </span>
           <p>
-            هذا التعديل <strong>يقتصر حصراً على الدورة الحالية النشطة</strong>.
+            {t.scopeLine1Prefix}
+            <strong>{t.scopeLine1Bold}</strong>.
           </p>
           <p>
-            لن يغير <strong>الميزانية الافتراضية</strong> لحسابك، ولن يؤثر على أي دورات سابقة منتهية أو دورات مستقبلية.
+            {t.scopeLine2Prefix}
+            <strong>{t.scopeLine2Bold}</strong>
+            {t.scopeLine2Suffix}
           </p>
-          <p className="text-[11px] text-text-muted">
-            جميع المصروفات المسجلة في هذه الدورة تظل محفوظة تماماً دون تغيير.
-          </p>
+          <p className="text-[11px] text-text-muted">{t.scopeLine3}</p>
         </div>
       </div>
 
@@ -125,14 +124,14 @@ function EditCycleBudgetModalContent({
           className="flex items-center gap-2.5 p-3 rounded-xl bg-status-success-bg border border-status-success/30 text-status-success text-xs font-semibold"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>تم تحديث ميزانية الدورة الحالية بنجاح!</span>
+          <span>{t.success}</span>
         </div>
       )}
 
       {/* Quick Presets */}
       <div className="space-y-1.5">
         <span className="text-xs font-medium text-text-secondary block">
-          مبالغ مقترحة سريعة:
+          {t.presetsLabel}
         </span>
         <div className="flex flex-wrap gap-2">
           {PRESET_BUDGETS.map((preset) => {
@@ -144,13 +143,13 @@ function EditCycleBudgetModalContent({
                 onClick={() => setAmount(String(preset))}
                 disabled={isSubmitting}
                 className={cn(
-                  "px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold transition-all border touch-manipulation active:scale-95",
+                  "px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold transition-all border touch-manipulation active:scale-95 cursor-pointer",
                   isSelected
                     ? "bg-brand-primary text-white border-brand-primary dark:bg-brand-teal dark:border-brand-teal shadow-sm"
                     : "border-border bg-surface text-text-secondary hover:bg-surface-muted"
                 )}
               >
-                {preset.toLocaleString()} {currencySymbol}
+                {preset.toLocaleString("en-US")} {currencySymbol}
               </button>
             );
           })}
@@ -163,7 +162,7 @@ function EditCycleBudgetModalContent({
           htmlFor="cycleBudgetModalInput"
           className="text-xs font-bold text-brand-primary dark:text-foreground block"
         >
-          ميزانية الدورة الحالية:
+          {t.inputLabel}
         </label>
         <div className="relative">
           <input
@@ -189,15 +188,15 @@ function EditCycleBudgetModalContent({
           type="button"
           onClick={onClose}
           disabled={isSubmitting}
-          className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border border-border text-xs font-semibold text-text-secondary hover:bg-surface-muted active:scale-95 transition-all touch-manipulation inline-flex items-center justify-center"
+          className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border border-border text-xs font-semibold text-text-secondary hover:bg-surface-muted active:scale-95 transition-all touch-manipulation inline-flex items-center justify-center cursor-pointer"
         >
-          إلغاء
+          {t.cancel}
         </button>
         <button
           type="submit"
           disabled={isSubmitting || isSuccess}
           className={cn(
-            "w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-sm transition-all touch-manipulation",
+            "w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-sm transition-all touch-manipulation cursor-pointer",
             isSubmitting || isSuccess
               ? "bg-brand-primary/70 cursor-not-allowed"
               : "bg-brand-primary hover:bg-brand-primary-hover active:scale-95"
@@ -206,15 +205,15 @@ function EditCycleBudgetModalContent({
           {isSubmitting ? (
             <>
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>جاري الحفظ...</span>
+              <span>{t.saving}</span>
             </>
           ) : isSuccess ? (
             <>
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>تم الحفظ!</span>
+              <span>{t.saved}</span>
             </>
           ) : (
-            <span>تحديث ميزانية هذه الدورة</span>
+            <span>{t.submit}</span>
           )}
         </button>
       </div>
@@ -229,12 +228,15 @@ export function EditCycleBudgetModal({
   cycleId,
   onSuccess,
 }: EditCycleBudgetModalProps) {
+  const { locale } = useLocale();
+  const t = DASHBOARD_COPY[locale].editCycleModal;
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="تعديل ميزانية الدورة الحالية فقط"
-      description="تخصيص ميزانية استثنائية للدورة النشطة دون المساس بالإعدادات الافتراضية"
+      title={t.title}
+      description={t.description}
     >
       {isOpen && (
         <EditCycleBudgetModalContent

@@ -1,9 +1,13 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useDashboard } from "@/features/dashboard/useDashboard";
 import { formatCurrency } from "@/lib/formatters/formatCurrency";
+import { formatDate } from "@/lib/formatters/formatDate";
+import { getCurrencySymbol } from "@/config/currency";
+import { evaluateThreshold } from "@/features/dashboard/thresholds";
+import { useLocale } from "@/features/i18n/localeStore";
+import { DASHBOARD_COPY } from "@/features/i18n/translations/dashboard";
 import { PeriodSelector } from "@/components/dashboard/PeriodSelector";
 import { SpendingChart } from "@/components/dashboard/SpendingChart";
 import { CategorySpendingList } from "@/components/dashboard/CategorySpendingList";
@@ -24,13 +28,14 @@ import {
   RefreshCw,
   Sparkles,
   PlusCircle,
-  FolderTree,
 } from "lucide-react";
 
 export default function DashboardPage() {
   const [selectedPeriod, setSelectedPeriod] = React.useState<"current" | "previous">("current");
   const { openAddExpense } = useAddExpense();
   const [isEditCycleModalOpen, setIsEditCycleModalOpen] = React.useState(false);
+  const { locale } = useLocale();
+  const t = DASHBOARD_COPY[locale].page;
 
   const {
     data,
@@ -44,7 +49,7 @@ export default function DashboardPage() {
   // 1. Loading Skeleton
   if (isLoading) {
     return (
-      <div className="space-y-6 animate-pulse" aria-busy="true" aria-label="جاري تحميل لوحة التحكم">
+      <div className="space-y-6 animate-pulse" aria-busy="true" aria-label={t.loadingAria}>
         {/* Header Skeleton */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-2">
           <div className="space-y-2">
@@ -98,19 +103,19 @@ export default function DashboardPage() {
         </div>
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-status-danger">
-            تعذر تحميل بيانات لوحة التحكم
+            {t.errorTitle}
           </h2>
           <p className="text-xs text-text-secondary">
-            {error?.message || "حدث خطأ غير متوقع أثناء جلب البيانات من الخادم."}
+            {error?.message || t.errorFallback}
           </p>
         </div>
         <button
           type="button"
           onClick={() => refetch()}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-status-danger text-white text-xs font-bold shadow-xs hover:opacity-90 active:scale-95 transition-all touch-manipulation"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-status-danger text-white text-xs font-bold shadow-xs hover:opacity-90 active:scale-95 transition-all touch-manipulation cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          <span>إعادة المحاولة</span>
+          <span>{t.retry}</span>
         </button>
       </div>
     );
@@ -119,6 +124,25 @@ export default function DashboardPage() {
   const currency = data?.currency || "ILS";
   const budget = data?.budget;
   const isSetupNeeded = Boolean(data?.isSetupNeeded || !budget);
+
+  const effectivePeriodLabel =
+    selectedPeriod === "current" ? t.currentCycleFallback : t.previousCycleFallback;
+
+  const formattedPeriodDateRange =
+    budget?.startDate && budget?.endDate
+      ? `${formatDate(budget.startDate, { day: "numeric", month: "long", year: "numeric" }, locale)} — ${formatDate(budget.endDate, { day: "numeric", month: "long", year: "numeric" }, locale)}`
+      : data?.periodDateRange || t.selectedPeriodFallback;
+
+  const localizedBudgetThreshold = budget
+    ? evaluateThreshold(
+        budget.totalExpenses,
+        budget.budgetAmount,
+        locale === "ar" ? "الميزانية العامة" : "Overall Budget",
+        getCurrencySymbol(currency, locale),
+        locale
+      )
+    : null;
+  const localizedWarningMessage = localizedBudgetThreshold?.message;
 
   return (
     <div className="space-y-6">
@@ -130,36 +154,36 @@ export default function DashboardPage() {
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-brand-teal shrink-0" />
                 <h3 className="text-base font-bold text-brand-primary dark:text-foreground">
-                  مرحباً بك في مصروفي! ابدأ بتحديد ميزانيتك
+                  {t.onboardingTitle}
                 </h3>
               </div>
               <p className="text-xs text-text-secondary leading-relaxed">
-                لم يتم إعداد ميزانية دورية لحسابك بعد. حدد ميزانيتك الشهرية وتاريخ تجديد الدورة لتفعيل التحليلات المالية الدقيقة والتنبيهات الذكية.
+                {t.onboardingDesc}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setIsEditCycleModalOpen(true)}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-teal text-white text-xs font-bold hover:opacity-95 shadow-xs transition-all active:scale-95 touch-manipulation min-h-[44px]"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-teal text-white text-xs font-bold hover:opacity-95 shadow-xs transition-all active:scale-95 touch-manipulation min-h-[44px] cursor-pointer"
               >
                 <Wallet className="w-4 h-4" />
-                <span>تعيين الميزانية الآن</span>
+                <span>{t.setBudgetNow}</span>
               </button>
               <button
                 type="button"
                 onClick={openAddExpense}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-surface text-text-primary text-xs font-semibold hover:bg-surface-muted transition-all active:scale-95 touch-manipulation min-h-[44px]"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-surface text-text-primary text-xs font-semibold hover:bg-surface-muted transition-all active:scale-95 touch-manipulation min-h-[44px] cursor-pointer"
               >
                 <PlusCircle className="w-4 h-4 text-brand-teal" />
-                <span>إضافة أول مصروف</span>
+                <span>{t.addFirstExpense}</span>
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* 4. Threshold Warning Banner (Centralized thresholds) */}
+      {/* 4. Threshold Warning Banner */}
       {budget && budget.status === "exceeded" && (
         <div
           role="alert"
@@ -168,11 +192,11 @@ export default function DashboardPage() {
           <AlertOctagon className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="space-y-0.5 text-xs">
             <p className="font-bold text-sm">
-              تنبيه هام: لقد تجاوزت الميزانية المحددة بنسبة {budget.consumptionPercentage.toFixed(1)}%!
+              {t.exceededTitle(budget.consumptionPercentage.toFixed(1))}
             </p>
             <p className="leading-relaxed opacity-90">
-              {budget.warningMessage ||
-                `تم تجاوز سقف الميزانية بمقدار ${formatCurrency(Math.abs(budget.remainingBudget), { currencyCode: currency })}. يرجى مراجعة المصروفات لضبط النفقات.`}
+              {localizedWarningMessage ||
+                t.exceededFallback(formatCurrency(Math.abs(budget.remainingBudget), { currencyCode: currency }))}
             </p>
           </div>
         </div>
@@ -186,11 +210,11 @@ export default function DashboardPage() {
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="space-y-0.5 text-xs">
             <p className="font-bold text-sm">
-              تحذير حرج: استهلاك الميزانية وصل إلى {budget.consumptionPercentage.toFixed(1)}%!
+              {t.criticalTitle(budget.consumptionPercentage.toFixed(1))}
             </p>
             <p className="leading-relaxed opacity-90">
-              {budget.warningMessage ||
-                `المتبقي من الميزانية قليل جداً (${formatCurrency(budget.remainingBudget, { currencyCode: currency })}). يوصى بترشيد الصرف حتى نهاية الدورة.`}
+              {localizedWarningMessage ||
+                t.criticalFallback(formatCurrency(budget.remainingBudget, { currencyCode: currency }))}
             </p>
           </div>
         </div>
@@ -204,11 +228,11 @@ export default function DashboardPage() {
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="space-y-0.5 text-xs">
             <p className="font-bold text-sm">
-              تنبيه اقتراب من الحد: استهلاك الميزانية بلغ {budget.consumptionPercentage.toFixed(1)}%
+              {t.approachingTitle(budget.consumptionPercentage.toFixed(1))}
             </p>
             <p className="leading-relaxed opacity-90">
-              {budget.warningMessage ||
-                `لقد قاربت على استنفاذ ميزانية هذه الدورة. المتبقي متاح: ${formatCurrency(budget.remainingBudget, { currencyCode: currency })}.`}
+              {localizedWarningMessage ||
+                t.approachingFallback(formatCurrency(budget.remainingBudget, { currencyCode: currency }))}
             </p>
           </div>
         </div>
@@ -219,14 +243,14 @@ export default function DashboardPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
             <h2 className="text-2xl font-extrabold tracking-tight text-brand-primary dark:text-foreground">
-              لوحة التحكم
+              {t.title}
             </h2>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-brand-primary/10 text-brand-primary dark:bg-brand-primary/30 dark:text-foreground font-medium">
-              {data?.periodLabel || "الدورة الحالية"}
+              {effectivePeriodLabel}
             </span>
           </div>
           <p className="text-xs text-text-secondary">
-            متابعة دقيقة للميزانية، المصروفات، والمتبقي خلال {data?.periodDateRange || "الفترة المحددة"}
+            {t.periodHintPrefix}{formattedPeriodDateRange}
           </p>
         </div>
 
@@ -235,8 +259,8 @@ export default function DashboardPage() {
           <PeriodSelector
             currentPeriodId={selectedPeriod}
             onSelectPeriod={setSelectedPeriod}
-            currentLabel={data?.availableCycles?.current?.label || "الدورة الحالية"}
-            previousLabel={data?.availableCycles?.previous?.label || "الدورة السابقة"}
+            currentLabel={t.currentCycleFallback}
+            previousLabel={t.previousCycleFallback}
             hasPrevious={Boolean(data?.availableCycles?.previous)}
           />
 
@@ -245,11 +269,11 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* 6. Four Authoritative Summary Cards (2-column on mobile, 4-column on desktop) */}
+      {/* 6. Four Authoritative Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        {/* Card 1: ميزانية الدورة */}
+        {/* Card 1: Cycle Budget */}
         <StatCard
-          title="ميزانية الدورة"
+          title={t.cycleBudgetTitle}
           value={formatCurrency(budget?.budgetAmount || 0, { currencyCode: currency })}
           icon={Wallet}
           iconColorClass="text-brand-teal"
@@ -259,28 +283,28 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setIsEditCycleModalOpen(true)}
-                className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-brand-teal hover:underline py-0.5 sm:py-1 px-1.5 sm:px-2.5 rounded-lg bg-brand-teal/10 hover:bg-brand-teal/20 transition-colors touch-manipulation"
-                title="تعديل ميزانية هذه الدورة فقط"
+                className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-brand-teal hover:underline py-0.5 sm:py-1 px-1.5 sm:px-2.5 rounded-lg bg-brand-teal/10 hover:bg-brand-teal/20 transition-colors touch-manipulation cursor-pointer"
+                title={t.editBtnTitle}
               >
                 <Edit3 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                <span>تعديل</span>
+                <span>{t.editBtn}</span>
               </button>
             ) : (
               <Badge variant="neutral" size="sm">
-                دورة سابقة
+                {t.previousCycleBadge}
               </Badge>
             )
           }
           hint={
             selectedPeriod === "current"
-              ? "الميزانية المعتمدة للدورة النشطة الحالية"
-              : "الميزانية المسجلة للدورة السابقة"
+              ? t.cycleBudgetCurrentHint
+              : t.cycleBudgetPreviousHint
           }
         />
 
-        {/* Card 2: إجمالي المصروفات */}
+        {/* Card 2: Total Expenses */}
         <StatCard
-          title="إجمالي المصروفات"
+          title={t.totalExpensesTitle}
           value={formatCurrency(budget?.totalExpenses || 0, { currencyCode: currency })}
           secondaryValue={`(${budget ? budget.consumptionPercentage.toFixed(1) : "0.0"}%)`}
           icon={Receipt}
@@ -294,7 +318,7 @@ export default function DashboardPage() {
               ? "bg-status-warning"
               : "bg-brand-teal"
           }
-          hint="مجموع الإنفاق المسجل خلال الدورة"
+          hint={t.totalExpensesHint}
           badge={
             <Badge
               variant={
@@ -307,17 +331,17 @@ export default function DashboardPage() {
               size="sm"
             >
               {budget?.status === "exceeded"
-                ? "تجاوز الميزانية"
+                ? t.badgeExceeded
                 : budget?.status === "critical"
-                ? "مستوى حرج (95%+)"
+                ? t.badgeCritical
                 : budget?.status === "approaching_limit"
-                ? "استهلاك مرتفع (85%+)"
-                : "ضمن الخطة"}
+                ? t.badgeApproaching
+                : t.badgeWithinLimit}
             </Badge>
           }
         />
 
-        {/* Card 3: المتبقي من الميزانية (يدعم الأرقام السالبة عند التجاوز) */}
+        {/* Card 3: Remaining Budget */}
         {(() => {
           const remaining = budget?.remainingBudget ?? 0;
           const isNegative = remaining < 0;
@@ -328,7 +352,7 @@ export default function DashboardPage() {
 
           return (
             <StatCard
-              title={isNegative ? "عجز الميزانية" : "المتبقي من الميزانية"}
+              title={isNegative ? t.deficitTitle : t.remainingTitle}
               value={formatCurrency(remaining, { currencyCode: currency })}
               secondaryValue={`(${remainingPercentage}%)`}
               icon={PiggyBank}
@@ -342,19 +366,19 @@ export default function DashboardPage() {
               progressColorClass="bg-brand-gold"
               hint={
                 isNegative
-                  ? `تجاوز بالسالب بمقدار ${formatCurrency(Math.abs(remaining), { currencyCode: currency })}`
-                  : "الفائض المتاح للصرف حتى نهاية الدورة"
+                  ? t.deficitHint(formatCurrency(Math.abs(remaining), { currencyCode: currency }))
+                  : t.remainingHint
               }
               badge={
                 <Badge variant={isNegative ? "danger" : "primary"} size="sm">
-                  {isNegative ? "عجز في الميزانية" : "فائض متاح"}
+                  {isNegative ? t.deficitBadge : t.surplusBadge}
                 </Badge>
               }
             />
           );
         })()}
 
-        {/* Card 4: حالة الميزانية العامة */}
+        {/* Card 4: Overall Budget Status */}
         {(() => {
           const status = budget?.status ?? "no_limit";
           const isNormal = status === "within_limit";
@@ -363,17 +387,17 @@ export default function DashboardPage() {
 
           return (
             <StatCard
-              title="حالة الميزانية العامة"
+              title={t.healthTitle}
               value={
                 status === "within_limit"
-                  ? "مستقرة وممتازة"
+                  ? t.healthOptimal
                   : status === "approaching_limit"
-                  ? "اقتراب من السقف"
+                  ? t.healthWarning
                   : status === "critical"
-                  ? "مستوى حرج جداً"
+                  ? t.healthCritical
                   : status === "exceeded"
-                  ? "تجاوزت الميزانية"
-                  : "بدون سقف محدد"
+                  ? t.healthExceeded
+                  : t.healthNoLimit
               }
               icon={isNormal ? ShieldCheck : isWarning ? AlertTriangle : AlertOctagon}
               iconColorClass={
@@ -403,15 +427,15 @@ export default function DashboardPage() {
                   dot
                 >
                   {isNormal
-                    ? "ضمن الخطة"
+                    ? t.healthBadgeNormal
                     : isWarning
-                    ? "قريب من السقف"
+                    ? t.healthBadgeWarning
                     : isDanger
-                    ? "تنبيه نشط"
-                    : "غير محدد"}
+                    ? t.healthBadgeDanger
+                    : t.healthBadgeNone}
                 </Badge>
               }
-              hint={budget?.warningMessage || "معدل الاستهلاك الحالي يتناسب مع أيام الدورة"}
+              hint={localizedWarningMessage || t.healthDefaultHint}
             />
           );
         })()}
@@ -422,7 +446,7 @@ export default function DashboardPage() {
         <div className="lg:col-span-7">
           <SpendingChart
             data={data?.dailySpending || []}
-            periodLabel={data?.periodLabel || "الدورة الحالية"}
+            periodLabel={effectivePeriodLabel}
             currency={currency}
           />
         </div>

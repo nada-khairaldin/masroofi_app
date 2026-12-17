@@ -2,6 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/AuthContext";
+import { getLocaleSnapshot, useLocale } from "@/features/i18n/localeStore";
+import { COMMON_COPY } from "@/features/i18n/translations/common";
 import {
   getExpensesApi,
   createExpenseApi,
@@ -9,7 +11,6 @@ import {
   deleteExpenseApi,
 } from "./api";
 import type {
-  Expense,
   ExpensesResponse,
   CreateExpensePayload,
   UpdateExpensePayload,
@@ -18,11 +19,13 @@ import type {
 
 export function useExpenses(filters: ExpenseFilters = {}) {
   const { token, isLoading: isAuthLoading } = useAuth();
+  const { locale } = useLocale();
   const queryClient = useQueryClient();
 
   const queryKey = [
     "expenses",
     token,
+    locale,
     filters.categoryId,
     filters.budgetCycleId,
     filters.startDate,
@@ -44,7 +47,7 @@ export function useExpenses(filters: ExpenseFilters = {}) {
   } = useQuery<ExpensesResponse, Error>({
     queryKey,
     queryFn: () => {
-      if (!token) throw new Error("Authentication required");
+      if (!token) throw new Error(COMMON_COPY[getLocaleSnapshot()].apiErrors.unauthorized);
       return getExpensesApi(token, filters);
     },
     enabled: Boolean(token),
@@ -62,7 +65,7 @@ export function useExpenses(filters: ExpenseFilters = {}) {
 
   const createMutation = useMutation({
     mutationFn: (payload: CreateExpensePayload) => {
-      if (!token) throw new Error("Authentication required");
+      if (!token) throw new Error(COMMON_COPY[getLocaleSnapshot()].apiErrors.unauthorized);
       return createExpenseApi(payload, token);
     },
     onSuccess: () => {
@@ -72,7 +75,7 @@ export function useExpenses(filters: ExpenseFilters = {}) {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: UpdateExpensePayload }) => {
-      if (!token) throw new Error("Authentication required");
+      if (!token) throw new Error(COMMON_COPY[getLocaleSnapshot()].apiErrors.unauthorized);
       return updateExpenseApi(id, payload, token);
     },
     onSuccess: () => {
@@ -82,7 +85,7 @@ export function useExpenses(filters: ExpenseFilters = {}) {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => {
-      if (!token) throw new Error("Authentication required");
+      if (!token) throw new Error(COMMON_COPY[getLocaleSnapshot()].apiErrors.unauthorized);
       return deleteExpenseApi(id, token);
     },
     onSuccess: () => {

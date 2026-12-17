@@ -14,6 +14,8 @@ import type { ReportPeriod, ReportBudgetCycle } from "../types";
 import { CustomDateRangeModal } from "./CustomDateRangeModal";
 import { formatDate } from "@/lib/formatters/formatDate";
 import { formatCurrency } from "@/lib/formatters/formatCurrency";
+import { useLocale } from "@/features/i18n/localeStore";
+import { REPORTS_COPY } from "@/features/i18n/translations/reports";
 
 interface ReportPeriodSelectorProps {
   currentPeriod: ReportPeriod;
@@ -38,6 +40,8 @@ export function ReportPeriodSelector({
   onSelectPeriod,
   onSelectCustomRange,
 }: ReportPeriodSelectorProps) {
+  const { locale } = useLocale();
+  const copy = REPORTS_COPY[locale].periodSelector;
   const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
   const [isCyclesDropdownOpen, setIsCyclesDropdownOpen] = useState(false);
 
@@ -48,12 +52,11 @@ export function ReportPeriodSelector({
     id: ReportPeriod;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
-    hint?: string;
   }> = [
-    { id: "today", label: "اليوم", icon: Clock },
-    { id: "this_week", label: "هذا الأسبوع", icon: CalendarDays },
-    { id: "this_month", label: "هذا الشهر التقويمي", icon: CalendarRange, hint: "1 إلى نهاية الشهر" },
-    { id: "current_cycle", label: "دورة الميزانية الحالية", icon: Sparkles, hint: "حسب يوم التجديد" },
+    { id: "today", label: copy.today, icon: Clock },
+    { id: "this_week", label: copy.thisWeek, icon: CalendarDays },
+    { id: "this_month", label: copy.thisMonth, icon: CalendarRange },
+    { id: "current_cycle", label: copy.currentCycle, icon: Sparkles },
   ];
 
   return (
@@ -95,8 +98,8 @@ export function ReportPeriodSelector({
             <History className="w-3.5 h-3.5" />
             <span>
               {currentPeriod === "cycle" && selectedHistoricalCycle
-                ? `دورة: ${formatDate(selectedHistoricalCycle.startDate, { month: "short", year: "numeric" })}`
-                : "دورات سابقة"}
+                ? `${copy.cyclePrefix} ${formatDate(selectedHistoricalCycle.startDate, { month: "short", year: "numeric" })}`
+                : copy.previousCycles}
             </span>
             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isCyclesDropdownOpen ? "rotate-180" : ""}`} />
           </button>
@@ -109,16 +112,16 @@ export function ReportPeriodSelector({
               />
               <div className="absolute top-full mt-1.5 start-0 z-30 w-72 max-h-80 overflow-y-auto rounded-xl border border-border bg-surface p-1.5 shadow-xl space-y-1">
                 <div className="px-3 py-1.5 text-[11px] font-semibold text-text-secondary border-b border-border/60">
-                  اختر دورة ميزانية سابقة:
+                  {copy.choosePreviousCycle}
                 </div>
 
                 {isLoadingCycles ? (
                   <div className="p-4 text-center text-xs text-text-secondary">
-                    جاري تحميل الدورات...
+                    {copy.loadingCycles}
                   </div>
                 ) : budgetCycles.length === 0 ? (
                   <div className="p-4 text-center text-xs text-text-secondary">
-                    لا توجد دورات ميزانية سابقة مسجلة
+                    {copy.noPreviousCycles}
                   </div>
                 ) : (
                   budgetCycles.map((cycle) => {
@@ -144,8 +147,8 @@ export function ReportPeriodSelector({
                             {formatDate(cycle.startDate)} - {formatDate(cycle.endDate)}
                           </div>
                           <div className="text-[11px] text-text-secondary">
-                            الميزانية: {formatCurrency(cycle.budgetAmount, { currencyCode: currency })}
-                            {cycle.isCurrent && " (الدورة الحالية)"}
+                            {copy.budgetLabel} {formatCurrency(cycle.budgetAmount, { currencyCode: currency })}
+                            {cycle.isCurrent && ` ${copy.currentBadge}`}
                           </div>
                         </div>
                         {isCycleSelected && <Check className="w-4 h-4 text-brand-teal shrink-0" />}
@@ -171,8 +174,8 @@ export function ReportPeriodSelector({
           <CalendarRange className="w-3.5 h-3.5" />
           <span>
             {currentPeriod === "custom" && startDate && endDate
-              ? `مخصص (${startDate.slice(5)} إلى ${endDate.slice(5)})`
-              : "نطاق مخصص..."}
+              ? copy.customSelected(startDate.slice(5), endDate.slice(5))
+              : copy.customRange}
           </span>
         </button>
       </div>

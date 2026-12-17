@@ -5,11 +5,14 @@ import { BarChart3, RefreshCw, Calendar, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { formatDate } from "@/lib/formatters/formatDate";
 import { getCurrencyConfig, defaultCurrency, type CurrencyConfig } from "@/config/currency";
+import { useLocale } from "@/features/i18n/localeStore";
+import { REPORTS_COPY } from "@/features/i18n/translations/reports";
+import type { AppLocale } from "@/features/i18n/types";
 
-function resolveCurrencyConfig(currency?: string): CurrencyConfig {
+function resolveCurrencyConfig(currency?: string, locale: AppLocale = "en"): CurrencyConfig {
   try {
     if (typeof getCurrencyConfig === "function") {
-      return getCurrencyConfig(currency);
+      return getCurrencyConfig(currency, locale);
     }
   } catch {
     // fallback
@@ -27,14 +30,15 @@ interface ReportHeaderProps {
 }
 
 export function ReportHeader({
-  periodLabel,
   startDate,
   endDate,
   currency,
   isLoading,
   onRefresh,
 }: ReportHeaderProps) {
-  const currencyCfg = resolveCurrencyConfig(currency);
+  const { locale, isRtl } = useLocale();
+  const copy = REPORTS_COPY[locale].header;
+  const currencyCfg = resolveCurrencyConfig(currency, locale);
 
   const formattedDateRange =
     startDate && endDate
@@ -50,10 +54,10 @@ export function ReportHeader({
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
-              التقارير المالية والتحليلات
+              {copy.title}
             </h1>
             <p className="text-xs text-text-secondary mt-0.5">
-              تحليل تفصيلي للنفقات والأنماط المالية بناءً على البيانات الفعلية
+              {copy.subtitle}
             </p>
           </div>
         </div>
@@ -69,7 +73,7 @@ export function ReportHeader({
 
         <Badge variant="neutral" size="md" className="gap-1.5">
           <Wallet className="w-3.5 h-3.5 text-brand-primary dark:text-brand-teal" />
-          <span>العملة: {currencyCfg.nameAr} ({currencyCfg.symbol})</span>
+          <span>{copy.currencyPrefix} {isRtl ? currencyCfg.nameAr : currencyCfg.nameEn} ({currencyCfg.symbol})</span>
         </Badge>
 
         <button
@@ -77,10 +81,10 @@ export function ReportHeader({
           onClick={onRefresh}
           disabled={isLoading}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-muted text-xs font-medium text-text-secondary hover:text-text-primary transition-colors disabled:opacity-50 min-h-[36px]"
-          title="تحديث البيانات"
+          title={copy.refreshTitle}
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-brand-teal" : ""}`} />
-          <span>تحديث</span>
+          <span>{copy.refresh}</span>
         </button>
       </div>
     </div>

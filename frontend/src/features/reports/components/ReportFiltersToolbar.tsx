@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
-import { Filter, X, ArrowUpDown, Tag } from "lucide-react";
+import { Filter, X } from "lucide-react";
 import { useCategories } from "@/features/categories/useCategories";
+import { useLocale } from "@/features/i18n/localeStore";
+import { REPORTS_COPY } from "@/features/i18n/translations/reports";
 
 interface ReportFiltersToolbarProps {
   categoryId?: string;
@@ -29,6 +31,8 @@ export function ReportFiltersToolbar({
   onFilterChange,
   onClearFilters,
 }: ReportFiltersToolbarProps) {
+  const { locale } = useLocale();
+  const copy = REPORTS_COPY[locale].filters;
   const { categories = [] } = useCategories();
 
   const hasActiveFilters = Boolean(
@@ -45,7 +49,7 @@ export function ReportFiltersToolbar({
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-brand-teal" />
           <span className="text-xs font-bold text-text-primary">
-            تصفية وفرز البيانات
+            {copy.title}
           </span>
         </div>
 
@@ -56,7 +60,7 @@ export function ReportFiltersToolbar({
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-danger-600 dark:text-danger-400 hover:underline min-h-[32px] px-2"
           >
             <X className="w-3.5 h-3.5" />
-            <span>إعادة تعيين الفلاتر</span>
+            <span>{copy.resetFilters}</span>
           </button>
         )}
       </div>
@@ -65,7 +69,7 @@ export function ReportFiltersToolbar({
         {/* Category Filter */}
         <div className="space-y-1">
           <label className="text-[11px] font-medium text-text-secondary block">
-            التصنيف:
+            {copy.categoryLabel}
           </label>
           <select
             value={categoryId ?? ""}
@@ -74,8 +78,8 @@ export function ReportFiltersToolbar({
             }
             className="w-full px-3 py-2 rounded-xl border border-border bg-surface text-text-primary text-xs focus:outline-none focus:ring-2 focus:ring-brand-teal min-h-[44px]"
           >
-            <option value="">جميع التصنيفات</option>
-            <option value="uncategorized">بدون تصنيف (غير مصنف)</option>
+            <option value="">{copy.allCategories}</option>
+            <option value="uncategorized">{copy.uncategorized}</option>
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
                 {cat.name}
@@ -87,13 +91,13 @@ export function ReportFiltersToolbar({
         {/* Min Amount */}
         <div className="space-y-1">
           <label className="text-[11px] font-medium text-text-secondary block">
-            الحد الأدنى للمبلغ:
+            {copy.minAmount}
           </label>
           <input
             type="number"
             min="0"
             step="any"
-            placeholder="مثال: 50"
+            placeholder={copy.minPlaceholder}
             value={minAmount ?? ""}
             onChange={(e) =>
               onFilterChange({
@@ -107,13 +111,13 @@ export function ReportFiltersToolbar({
         {/* Max Amount */}
         <div className="space-y-1">
           <label className="text-[11px] font-medium text-text-secondary block">
-            الحد الأقصى للمبلغ:
+            {copy.maxAmount}
           </label>
           <input
             type="number"
             min="0"
             step="any"
-            placeholder="مثال: 500"
+            placeholder={copy.maxPlaceholder}
             value={maxAmount ?? ""}
             onChange={(e) =>
               onFilterChange({
@@ -127,7 +131,7 @@ export function ReportFiltersToolbar({
         {/* Sorting */}
         <div className="space-y-1">
           <label className="text-[11px] font-medium text-text-secondary block">
-            الترتيب حسب:
+            {copy.sortByLabel}
           </label>
           <div className="grid grid-cols-2 gap-1.5">
             <select
@@ -137,8 +141,8 @@ export function ReportFiltersToolbar({
               }
               className="w-full px-2.5 py-2 rounded-xl border border-border bg-surface text-text-primary text-xs focus:outline-none focus:ring-2 focus:ring-brand-teal min-h-[44px]"
             >
-              <option value="date">التاريخ</option>
-              <option value="amount">المبلغ</option>
+              <option value="date">{copy.sortDate}</option>
+              <option value="amount">{copy.sortAmount}</option>
             </select>
 
             <select
@@ -148,8 +152,8 @@ export function ReportFiltersToolbar({
               }
               className="w-full px-2.5 py-2 rounded-xl border border-border bg-surface text-text-primary text-xs focus:outline-none focus:ring-2 focus:ring-brand-teal min-h-[44px]"
             >
-              <option value="desc">تنازلي (الأعلى/الأحدث)</option>
-              <option value="asc">تصاعدي (الأقل/الأقدم)</option>
+              <option value="desc">{copy.orderDesc}</option>
+              <option value="asc">{copy.orderAsc}</option>
             </select>
           </div>
         </div>

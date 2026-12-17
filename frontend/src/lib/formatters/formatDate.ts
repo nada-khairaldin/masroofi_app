@@ -1,18 +1,23 @@
+import { getLocaleSnapshot } from "@/features/i18n/localeStore";
+import { COMMON_COPY } from "@/features/i18n/translations/common";
+import type { AppLocale } from "@/features/i18n/types";
 
 /**
- * Centralized Arabic date formatter.
+ * Centralized bilingual date formatter (`en-US` official default, `ar-PS` when Arabic is active).
  */
 export function formatDate(
   date: Date | string | number,
-  options?: Intl.DateTimeFormatOptions
+  options?: Intl.DateTimeFormatOptions,
+  localeOverride?: AppLocale
 ): string {
+  const activeLocale = localeOverride ?? getLocaleSnapshot();
   const dateObj =
     typeof date === "string" || typeof date === "number"
       ? new Date(date)
       : date;
 
   if (Number.isNaN(dateObj.getTime())) {
-    return "تاريخ غير صالح";
+    return COMMON_COPY[activeLocale].actions.invalidDate;
   }
 
   const defaultOptions: Intl.DateTimeFormatOptions = {
@@ -21,7 +26,9 @@ export function formatDate(
     day: "numeric",
   };
 
-  return new Intl.DateTimeFormat("ar-PS", {
+  const intlLocale = activeLocale === "ar" ? "ar-PS" : "en-US";
+
+  return new Intl.DateTimeFormat(intlLocale, {
     ...defaultOptions,
     ...options,
   }).format(dateObj);

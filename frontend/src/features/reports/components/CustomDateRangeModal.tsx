@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { Calendar, AlertCircle, ArrowLeftRight } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { formatDateToISO } from "@/lib/formatters/formatDate";
+import { useLocale } from "@/features/i18n/localeStore";
+import { REPORTS_COPY } from "@/features/i18n/translations/reports";
 
 interface CustomDateRangeModalProps {
   isOpen: boolean;
@@ -20,12 +22,16 @@ export function CustomDateRangeModal({
   currentEndDate,
   onApply,
 }: CustomDateRangeModalProps) {
+  const { locale } = useLocale();
+  const copy = REPORTS_COPY[locale].customModal;
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
+  const modalResetKey = isOpen ? `${currentStartDate ?? ""}|${currentEndDate ?? ""}` : "closed";
+  const [prevModalResetKey, setPrevModalResetKey] = useState<string>(modalResetKey);
 
-  // Initialize dates safely in useEffect to avoid SSR / prerender mismatch
-  useEffect(() => {
+  if (modalResetKey !== prevModalResetKey) {
+    setPrevModalResetKey(modalResetKey);
     if (isOpen) {
       if (currentStartDate && currentEndDate) {
         setStartDate(currentStartDate.slice(0, 10));
@@ -38,19 +44,19 @@ export function CustomDateRangeModal({
       }
       setError(null);
     }
-  }, [isOpen, currentStartDate, currentEndDate]);
+  }
 
   const handleApply = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     if (!startDate || !endDate) {
-      setError("يرجى تحديد تاريخي البداية والنهاية");
+      setError(copy.missingDates);
       return;
     }
 
     if (startDate > endDate) {
-      setError("تاريخ البداية يجب أن يكون قبل أو يساوي تاريخ النهاية");
+      setError(copy.invalidOrder);
       return;
     }
 
@@ -70,14 +76,14 @@ export function CustomDateRangeModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="تحديد نطاق زمني مخصص"
-      description="اختر تاريخ البداية والنهاية لحساب التقرير المالي للفترة المحددة"
+      title={copy.title}
+      description={copy.description}
     >
       <form onSubmit={handleApply} className="space-y-4">
         {/* Quick Presets */}
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-text-secondary">
-            فترات سريعة:
+            {copy.quickPresets}
           </label>
           <div className="flex flex-wrap gap-2">
             <button
@@ -85,28 +91,28 @@ export function CustomDateRangeModal({
               onClick={() => handlePreset(7)}
               className="px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-muted text-xs text-text-primary transition-colors min-h-[36px]"
             >
-              آخر 7 أيام
+              {copy.last7}
             </button>
             <button
               type="button"
               onClick={() => handlePreset(14)}
               className="px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-muted text-xs text-text-primary transition-colors min-h-[36px]"
             >
-              آخر 14 يوم
+              {copy.last14}
             </button>
             <button
               type="button"
               onClick={() => handlePreset(30)}
               className="px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-muted text-xs text-text-primary transition-colors min-h-[36px]"
             >
-              آخر 30 يوم
+              {copy.last30}
             </button>
             <button
               type="button"
               onClick={() => handlePreset(90)}
               className="px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-muted text-xs text-text-primary transition-colors min-h-[36px]"
             >
-              آخر 3 أشهر (90 يوم)
+              {copy.last90}
             </button>
           </div>
         </div>
@@ -118,7 +124,7 @@ export function CustomDateRangeModal({
               htmlFor="custom-start-date"
               className="block text-xs font-semibold text-text-secondary"
             >
-              من تاريخ:
+              {copy.fromDate}
             </label>
             <div className="relative">
               <input
@@ -140,7 +146,7 @@ export function CustomDateRangeModal({
               htmlFor="custom-end-date"
               className="block text-xs font-semibold text-text-secondary"
             >
-              إلى تاريخ:
+              {copy.toDate}
             </label>
             <div className="relative">
               <input
@@ -171,13 +177,13 @@ export function CustomDateRangeModal({
             onClick={onClose}
             className="px-4 py-2.5 rounded-xl border border-border bg-surface hover:bg-surface-muted text-xs font-medium text-text-secondary transition-colors min-h-[44px]"
           >
-            إلغاء
+            {copy.cancel}
           </button>
           <button
             type="submit"
             className="px-5 py-2.5 rounded-xl bg-brand-primary dark:bg-brand-teal text-white dark:text-brand-dark font-medium text-xs hover:opacity-90 transition-opacity min-h-[44px]"
           >
-            تطبيق النطاق
+            {copy.apply}
           </button>
         </div>
       </form>

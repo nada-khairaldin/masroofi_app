@@ -2,18 +2,18 @@
 
 import React from "react";
 import {
-  Wallet,
   AlertTriangle,
   CheckCircle2,
   Calendar,
   Layers,
-  ArrowRight,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { formatCurrency } from "@/lib/formatters/formatCurrency";
 import { formatDate } from "@/lib/formatters/formatDate";
 import type { ReportBudgetMetrics } from "../types";
+import { useLocale } from "@/features/i18n/localeStore";
+import { REPORTS_COPY } from "@/features/i18n/translations/reports";
 
 interface BudgetCycleMetricsCardProps {
   metrics: ReportBudgetMetrics;
@@ -24,6 +24,8 @@ export function BudgetCycleMetricsCard({
   metrics,
   currency,
 }: BudgetCycleMetricsCardProps) {
+  const { locale } = useLocale();
+  const copy = REPORTS_COPY[locale].cycleMetrics;
   const {
     budgetAmount,
     totalExpenses,
@@ -57,10 +59,10 @@ export function BudgetCycleMetricsCard({
             </div>
             <div>
               <CardTitle className="text-base font-bold text-text-primary">
-                ميزانية الدورة المالية
+                {copy.title}
               </CardTitle>
               <p className="text-xs text-text-secondary">
-                مؤشرات الإنفاق المخصصة لهذه الدورة المحددة فقط
+                {copy.subtitle}
               </p>
             </div>
           </div>
@@ -75,12 +77,12 @@ export function BudgetCycleMetricsCard({
             {isDanger ? (
               <>
                 <AlertTriangle className="w-3.5 h-3.5" />
-                <span>تم تجاوز الميزانية بمقدار {formatCurrency(Math.abs(remainingBudget), { currencyCode: currency })}</span>
+                <span>{copy.exceededBadge(formatCurrency(Math.abs(remainingBudget), { currencyCode: currency }))}</span>
               </>
             ) : (
               <>
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>ضمن سقف الميزانية ({utilizationPercentage}%)</span>
+                <span>{copy.withinLimitBadge(utilizationPercentage)}</span>
               </>
             )}
           </Badge>
@@ -99,7 +101,7 @@ export function BudgetCycleMetricsCard({
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-text-secondary">
-              نسبة استهلاك الميزانية:
+              {copy.consumptionRate}
             </span>
             <span className={`font-bold ${isDanger ? "text-danger-600 dark:text-danger-400" : isWarning ? "text-amber-600 dark:text-amber-400" : "text-brand-teal"}`}>
               {utilizationPercentage}%
@@ -117,7 +119,7 @@ export function BudgetCycleMetricsCard({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
           <div className="p-3 rounded-xl border border-border bg-surface/80 space-y-1">
             <span className="text-[11px] font-medium text-text-secondary">
-              الميزانية المخصصة للدورة
+              {copy.allocatedBudget}
             </span>
             <p className="text-base font-bold text-text-primary">
               {formatCurrency(budgetAmount, { currencyCode: currency })}
@@ -126,7 +128,7 @@ export function BudgetCycleMetricsCard({
 
           <div className="p-3 rounded-xl border border-border bg-surface/80 space-y-1">
             <span className="text-[11px] font-medium text-text-secondary">
-              الإنفاق الفعلي المسجل
+              {copy.actualSpent}
             </span>
             <p className="text-base font-bold text-text-primary">
               {formatCurrency(totalExpenses, { currencyCode: currency })}
@@ -139,7 +141,7 @@ export function BudgetCycleMetricsCard({
               : "border-border bg-surface/80"
           }`}>
             <span className="text-[11px] font-medium text-text-secondary">
-              {isDanger ? "مبلغ العجز / التجاوز" : "المبلغ المتبقي للإنفاق"}
+              {isDanger ? copy.deficitLabel : copy.remainingLabel}
             </span>
             <p className={`text-base font-bold ${
               isDanger

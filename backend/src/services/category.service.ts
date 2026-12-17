@@ -261,6 +261,7 @@ export async function removeCategory(
         OR: [
           { categoryNameSnapshot: "" },
           { categoryNameSnapshot: "غير مصنف" },
+          { categoryNameSnapshot: "Uncategorized" },
         ],
       },
       data: {

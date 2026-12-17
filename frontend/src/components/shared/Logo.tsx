@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import { siteConfig } from "@/config/site";
+import { useLocale } from "@/features/i18n/localeStore";
 import { cn } from "@/lib/utils";
 
 export interface LogoProps {
@@ -20,6 +23,9 @@ export function Logo({
   className,
   showText = true,
 }: LogoProps) {
+  const { isRtl } = useLocale();
+  const primaryName = isRtl ? siteConfig.name : siteConfig.nameEn;
+  const secondaryName = isRtl ? siteConfig.nameEn : "Personal Finance";
   const sizeMap = {
     sm: { icon: 28, fullWidth: 100, fullHeight: 55, textTitle: "text-sm", textSub: "text-[9px]" },
     md: { icon: 36, fullWidth: 140, fullHeight: 75, textTitle: "text-lg", textSub: "text-[10px]" },
@@ -64,7 +70,7 @@ export function Logo({
       >
         <Image
           src="/images/logo-icon.png"
-          alt={siteConfig.name}
+          alt={primaryName}
           width={currentSize.icon}
           height={currentSize.icon}
           className="dark:hidden object-contain"
@@ -72,7 +78,7 @@ export function Logo({
         />
         <Image
           src="/images/logo-icon-white.png"
-          alt={siteConfig.name}
+          alt={primaryName}
           width={currentSize.icon}
           height={currentSize.icon}
           className="hidden dark:block object-contain"
@@ -91,7 +97,7 @@ export function Logo({
       >
         <Image
           src="/images/logo-icon.png"
-          alt={siteConfig.name}
+          alt={primaryName}
           width={currentSize.icon}
           height={currentSize.icon}
           className="dark:hidden object-contain"
@@ -99,7 +105,7 @@ export function Logo({
         />
         <Image
           src="/images/logo-icon-white.png"
-          alt={siteConfig.name}
+          alt={primaryName}
           width={currentSize.icon}
           height={currentSize.icon}
           className="hidden dark:block object-contain"
@@ -115,7 +121,7 @@ export function Logo({
               currentSize.textTitle
             )}
           >
-            {siteConfig.name}
+            {primaryName}
           </span>
           <span
             className={cn(
@@ -123,7 +129,7 @@ export function Logo({
               currentSize.textSub
             )}
           >
-            {siteConfig.nameEn}
+            {secondaryName}
           </span>
         </div>
       )}

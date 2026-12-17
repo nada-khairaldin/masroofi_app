@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/shared/Logo";
 import { useAuth } from "@/features/auth/AuthContext";
+import { useLocale } from "@/features/i18n/localeStore";
+import { COMMON_COPY } from "@/features/i18n/translations/common";
 import {
   LayoutDashboard,
   Receipt,
@@ -27,11 +28,13 @@ const iconMap: Record<string, LucideIcon> = {
 export function Sidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { locale } = useLocale();
+  const t = COMMON_COPY[locale];
 
   return (
     <aside
-      className="hidden lg:flex flex-col w-64 border-s border-border bg-surface shrink-0 h-screen sticky top-0 z-30 transition-all select-none"
-      aria-label="القائمة الجانبية الرئيسية"
+      className="hidden lg:flex flex-col w-64 border-e border-border bg-surface shrink-0 h-screen sticky top-0 z-30 transition-all select-none"
+      aria-label={t.sidebar.ariaLabel}
     >
       {/* Brand Identity */}
       <div className="h-16 flex items-center px-6 border-b border-border/80">
@@ -43,10 +46,10 @@ export function Sidebar() {
       {/* Navigation Links */}
       <div className="flex-1 py-6 px-3.5 space-y-1.5 overflow-y-auto">
         <div className="px-3 pb-2 text-[11px] font-semibold text-text-muted tracking-wider">
-          التنقل السريع
+          {t.sidebar.quickNav}
         </div>
 
-        {siteConfig.navItems.map((item) => {
+        {t.navItems.map((item) => {
           const Icon = iconMap[item.iconName] ?? LayoutDashboard;
           const isActive = pathname === item.href;
 
@@ -88,16 +91,16 @@ export function Sidebar() {
               <div className="text-xs font-bold text-brand-primary dark:text-foreground truncate">
                 {user.name}
               </div>
-              <div className="text-[10px] text-text-muted truncate dir-ltr text-end sm:text-start">
+              <div className="text-[10px] text-text-muted truncate text-start" dir="ltr">
                 {user.email}
               </div>
             </div>
             <button
               type="button"
               onClick={logout}
-              className="p-1.5 rounded-lg text-text-muted hover:text-status-danger hover:bg-status-danger-bg transition-colors shrink-0"
-              title="تسجيل الخروج"
-              aria-label="تسجيل الخروج"
+              className="p-1.5 rounded-lg text-text-muted hover:text-status-danger hover:bg-status-danger-bg transition-colors shrink-0 cursor-pointer"
+              title={t.sidebar.logout}
+              aria-label={t.sidebar.logout}
             >
               <LogOut className="w-4 h-4" />
             </button>

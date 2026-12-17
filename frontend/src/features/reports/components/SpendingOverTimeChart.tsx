@@ -4,8 +4,6 @@ import * as React from "react";
 import {
   AreaChart,
   Area,
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -18,6 +16,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Badge } from "@/components/ui/Badge";
 import { formatCurrency } from "@/lib/formatters/formatCurrency";
 import type { TimeSeriesPoint } from "../types";
+import { useLocale } from "@/features/i18n/localeStore";
+import { REPORTS_COPY } from "@/features/i18n/translations/reports";
 
 interface SpendingOverTimeChartProps {
   data: TimeSeriesPoint[];
@@ -32,6 +32,8 @@ interface CustomTooltipProps {
 }
 
 function TimeSeriesCustomTooltip({ active, payload, currency }: CustomTooltipProps) {
+  const { locale } = useLocale();
+  const copy = REPORTS_COPY[locale].spendingOverTime;
   if (active && payload && payload.length > 0) {
     const point = payload[0].payload;
     return (
@@ -41,7 +43,7 @@ function TimeSeriesCustomTooltip({ active, payload, currency }: CustomTooltipPro
           {formatCurrency(point.amount, { currencyCode: currency })}
         </p>
         <p className="text-[11px] text-text-secondary">
-          {point.count} {point.count === 1 ? "معاملة" : "معاملات"}
+          {point.count} {point.count === 1 ? copy.txSingular : copy.txPlural}
         </p>
       </div>
     );
@@ -54,6 +56,8 @@ export function SpendingOverTimeChart({
   interval,
   currency,
 }: SpendingOverTimeChartProps) {
+  const { locale } = useLocale();
+  const copy = REPORTS_COPY[locale].spendingOverTime;
   const { resolvedTheme } = useTheme();
   const mounted = React.useSyncExternalStore(
     () => () => {},
@@ -68,12 +72,10 @@ export function SpendingOverTimeChart({
 
   const intervalLabel =
     interval === "day"
-      ? "تجميع يومي"
+      ? copy.dayInterval
       : interval === "week"
-      ? "تجميع أسبوعي"
-      : "تجميع شهري";
-
-  const totalChartSpending = data.reduce((acc, curr) => acc + curr.amount, 0);
+      ? copy.weekInterval
+      : copy.monthInterval;
 
   return (
     <Card className="h-full flex flex-col justify-between">
@@ -81,10 +83,10 @@ export function SpendingOverTimeChart({
         <div>
           <CardTitle className="flex items-center gap-2 text-base">
             <TrendingUp className="w-4 h-4 text-brand-teal" />
-            <span>مسار الإنفاق عبر الزمن</span>
+            <span>{copy.title}</span>
           </CardTitle>
           <CardDescription className="text-xs">
-            تطور حجم المصروفات على مدار الفترة المحددة
+            {copy.subtitle}
           </CardDescription>
         </div>
 
@@ -95,11 +97,11 @@ export function SpendingOverTimeChart({
       </CardHeader>
 
       <CardContent className="pt-2">
-        <div className="h-64 sm:h-72 w-full">
+        <div className="h-64 sm:h-72 w-full" dir="ltr">
           {mounted ? (
             data.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-xs text-text-secondary">
-                لا توجد بيانات إنفاق متاحة لهذا النطاق
+                {copy.empty}
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
@@ -142,7 +144,7 @@ export function SpendingOverTimeChart({
             )
           ) : (
             <div className="h-full flex items-center justify-center text-xs text-text-secondary">
-              جاري تجهيز الرسم البياني...
+              {copy.initializing}
             </div>
           )}
         </div>

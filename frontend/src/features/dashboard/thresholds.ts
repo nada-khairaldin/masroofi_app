@@ -1,3 +1,7 @@
+import { getLocaleSnapshot } from "@/features/i18n/localeStore";
+import { DASHBOARD_COPY } from "@/features/i18n/translations/dashboard";
+import type { AppLocale } from "@/features/i18n/types";
+
 export type BudgetThresholdStatus =
   | "within_limit"
   | "approaching_limit"
@@ -29,9 +33,13 @@ export interface ThresholdEvaluation {
 export function evaluateThreshold(
   spent: number,
   limit: number | null | undefined,
-  entityName = "الميزانية",
+  entityName?: string,
   currencySymbol = "₪",
+  localeOverride?: AppLocale,
 ): ThresholdEvaluation {
+  const t = DASHBOARD_COPY[localeOverride ?? getLocaleSnapshot()].thresholds;
+  const targetName = entityName ?? t.defaultEntity;
+
   if (limit === null || limit === undefined || limit <= 0) {
     return {
       percentage: null,
@@ -57,7 +65,11 @@ export function evaluateThreshold(
       level: "danger",
       color: "red",
       isOverLimit: true,
-      message: `تم تجاوز ${entityName} بمقدار ${currencySymbol} ${exceededAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}`,
+      message: t.exceeded(
+        targetName,
+        currencySymbol,
+        exceededAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })
+      ),
     };
   }
 
@@ -69,7 +81,12 @@ export function evaluateThreshold(
       level: "danger",
       color: "red",
       isOverLimit: false,
-      message: `استهلكت ${percentage}% من ${entityName}، والمتبقي ${currencySymbol} ${remaining.toLocaleString("en-US", { minimumFractionDigits: 2 })} فقط (وضع حرج).`,
+      message: t.critical(
+        percentage,
+        targetName,
+        currencySymbol,
+        remaining.toLocaleString("en-US", { minimumFractionDigits: 2 })
+      ),
     };
   }
 
@@ -81,7 +98,12 @@ export function evaluateThreshold(
       level: "warning",
       color: "yellow",
       isOverLimit: false,
-      message: `استهلكت ${percentage}% من ${entityName}، والمتبقي ${currencySymbol} ${remaining.toLocaleString("en-US", { minimumFractionDigits: 2 })} (قريب من السقف).`,
+      message: t.approaching(
+        percentage,
+        targetName,
+        currencySymbol,
+        remaining.toLocaleString("en-US", { minimumFractionDigits: 2 })
+      ),
     };
   }
 

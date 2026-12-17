@@ -2,16 +2,16 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "مصروفي — إدارة المصروفات والميزانية الشخصية",
-    short_name: "مصروفي",
-    description: "نظام مالي ذكي وشامل لإدارة المصروفات والميزانية الشخصية والعائلية بأسلوب احترافي وموثوق",
+    name: "Masrofi — Personal Expense & Budget Manager",
+    short_name: "Masrofi",
+    description: "Smart personal and family expense and monthly budget manager built for clarity and trust",
     start_url: "/dashboard",
     display: "standalone",
     orientation: "portrait",
     background_color: "#14263D",
     theme_color: "#16856B",
-    dir: "rtl",
-    lang: "ar",
+    dir: "ltr",
+    lang: "en",
     scope: "/",
     icons: [
       {

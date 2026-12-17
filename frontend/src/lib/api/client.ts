@@ -3,6 +3,9 @@
  * Handles HTTP requests, authorization headers, and error standardization.
  */
 
+import { getLocaleSnapshot } from "@/features/i18n/localeStore";
+import { COMMON_COPY } from "@/features/i18n/translations/common";
+
 export class ApiClientError extends Error {
   statusCode: number;
   errors?: unknown[];
@@ -50,9 +53,12 @@ export async function apiClient<T>(
     }
   }
 
+  const activeLocale = getLocaleSnapshot();
+
   const requestHeaders: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: "application/json",
+    "Accept-Language": activeLocale,
     ...(headers as Record<string, string>),
   };
 
@@ -61,16 +67,15 @@ export async function apiClient<T>(
   }
 
   let response: Response;
+  const errCopy = COMMON_COPY[activeLocale].apiErrors;
+
   try {
     response = await fetch(url, {
       headers: requestHeaders,
       ...customConfig,
     });
   } catch {
-    throw new ApiClientError(
-      "تعذر الاتصال بخادم مصروفي. يرجى التحقق من اتصالك بالإنترنت وتشغيل الخادم.",
-      0
-    );
+    throw new ApiClientError(errCopy.networkError, 0);
   }
 
   // Handle No Content (204)
@@ -89,31 +94,31 @@ export async function apiClient<T>(
   }
 
   if (!response.ok) {
-    let errorMessage = "حدث خطأ أثناء معالجة الطلب";
+    let errorMessage = errCopy.genericError;
 
     if (data?.message) {
       errorMessage = data.message;
     } else if (response.status === 401) {
-      errorMessage = "بيانات الاعتماد غير صالحة أو انتهت الجلسة";
+      errorMessage = errCopy.unauthorized;
     } else if (response.status === 403) {
-      errorMessage = "ليس لديك الصلاحية للوصول إلى هذا المورد";
+      errorMessage = errCopy.forbidden;
     } else if (response.status === 404) {
-      errorMessage = "العنصر المطلوب غير موجود";
+      errorMessage = errCopy.notFound;
     } else if (response.status === 409) {
-      errorMessage = "هذا السجل موجود بالفعل ومسجل مسبقاً";
+      errorMessage = errCopy.conflict;
     } else if (response.status >= 500) {
-      errorMessage = "حدث خطأ غير متوقع في الخادم، يرجى المحاولة لاحقاً";
+      errorMessage = errCopy.serverError;
     }
 
-    // Map common backend messages to clear Arabic
+    // Map common backend messages to localized text
     if (errorMessage === "Invalid email or password") {
-      errorMessage = "البريد الإلكتروني أو كلمة المرور غير صحيحة";
+      errorMessage = errCopy.invalidCredentials;
     } else if (errorMessage === "Email is already registered") {
-      errorMessage = "هذا البريد الإلكتروني مسجل مسبقاً، يرجى تسجيل الدخول أو استخدام بريد آخر";
+      errorMessage = errCopy.emailRegistered;
     } else if (errorMessage === "Authentication required" || errorMessage === "Invalid or expired token") {
-      errorMessage = "جلسة العمل غير صالحة أو منتهية، يرجى تسجيل الدخول مجدداً";
+      errorMessage = errCopy.sessionExpired;
     } else if (errorMessage === "Validation failed") {
-      errorMessage = "البيانات المدخلة غير صالحة، يرجى التحقق من الحقول";
+      errorMessage = errCopy.validationFailed;
     }
 
     throw new ApiClientError(errorMessage, response.status, data?.errors);

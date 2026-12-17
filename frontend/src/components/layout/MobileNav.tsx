@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/features/i18n/localeStore";
+import { COMMON_COPY } from "@/features/i18n/translations/common";
 import {
   LayoutDashboard,
   Receipt,
@@ -23,14 +24,16 @@ const iconMap: Record<string, LucideIcon> = {
 
 export function MobileNav() {
   const pathname = usePathname();
+  const { locale } = useLocale();
+  const t = COMMON_COPY[locale];
 
   return (
     <nav
       className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/90 backdrop-blur-lg border-t border-border/80 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-2 transition-colors select-none shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)]"
-      aria-label="شريط التنقل السفلي للهواتف"
+      aria-label={t.mobileNav.ariaLabel}
     >
       <div className="flex items-center justify-around max-w-md mx-auto">
-        {siteConfig.navItems.map((item) => {
+        {t.navItems.map((item) => {
           const Icon = iconMap[item.iconName] ?? LayoutDashboard;
           const isActive = pathname === item.href;
 

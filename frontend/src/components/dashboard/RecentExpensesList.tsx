@@ -1,10 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import { DashboardExpenseItem } from "@/features/dashboard/types";
 import { formatCurrency } from "@/lib/formatters/formatCurrency";
 import { formatDate } from "@/lib/formatters/formatDate";
+import { localizeCategoryName, useLocale } from "@/features/i18n/localeStore";
+import { DASHBOARD_COPY } from "@/features/i18n/translations/dashboard";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { CategoryIcon } from "@/features/categories/components/CategoryIcon";
-import { Receipt, ArrowLeft, Inbox } from "lucide-react";
+import { Receipt, ArrowLeft, ArrowRight, Inbox } from "lucide-react";
 
 export interface RecentExpensesListProps {
   expenses: DashboardExpenseItem[];
@@ -12,24 +16,26 @@ export interface RecentExpensesListProps {
 }
 
 export function RecentExpensesList({ expenses, currency }: RecentExpensesListProps) {
+  const { locale, isRtl } = useLocale();
+  const t = DASHBOARD_COPY[locale].recentExpenses;
+  const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
+
   return (
     <Card className="h-full flex flex-col justify-between">
       <CardHeader className="flex flex-row items-center justify-between pb-3">
         <div>
           <CardTitle className="flex items-center gap-2 text-base">
             <Receipt className="w-4 h-4 text-brand-teal" />
-            <span>آخر العمليات والمصروفات</span>
+            <span>{t.title}</span>
           </CardTitle>
-          <CardDescription className="text-xs">
-            أحدث الحركات المالية المسجلة في هذه الدورة
-          </CardDescription>
+          <CardDescription className="text-xs">{t.subtitle}</CardDescription>
         </div>
         <Link
           href="/expenses"
           className="inline-flex items-center gap-1 text-xs font-semibold text-brand-teal hover:underline py-1.5 px-2.5 rounded-lg hover:bg-brand-teal/5 transition-colors"
         >
-          <span>عرض الكل</span>
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>{t.viewAll}</span>
+          <ArrowIcon className="w-3.5 h-3.5" />
         </Link>
       </CardHeader>
 
@@ -37,7 +43,7 @@ export function RecentExpensesList({ expenses, currency }: RecentExpensesListPro
         {expenses.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-8 text-center text-text-muted space-y-2">
             <Inbox className="w-8 h-8 opacity-40" />
-            <p className="text-xs">لا توجد مصروفات مسجلة لهذه الفترة حتى الآن.</p>
+            <p className="text-xs">{t.empty}</p>
           </div>
         ) : (
           <div className="divide-y divide-border-subtle">
@@ -58,12 +64,14 @@ export function RecentExpensesList({ expenses, currency }: RecentExpensesListPro
                     />
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-text-primary truncate">
-                        {expense.description || expense.categoryName}
+                        {expense.description || localizeCategoryName(expense.categoryName, locale)}
                       </p>
                       <div className="flex items-center gap-2 text-[11px] text-text-muted mt-0.5">
-                        <span className="font-medium">{expense.categoryName}</span>
+                        <span className="font-medium">
+                          {localizeCategoryName(expense.categoryName, locale)}
+                        </span>
                         <span>•</span>
-                        <span>{formatDate(expense.date || expense.expenseDate)}</span>
+                        <span>{formatDate(expense.date || expense.expenseDate, undefined, locale)}</span>
                       </div>
                     </div>
                   </div>

@@ -7,6 +7,7 @@ import {
   updateExpense,
 } from "../services/expense.service.js";
 import { AppError } from "../errors/app-error.js";
+import { getExplicitRequestLocale } from "../utils/locale.js";
 import {
   expenseQuerySchema,
   type CreateExpenseInput,
@@ -44,7 +45,8 @@ export async function getExpenses(req: Request, res: Response) {
     );
   }
 
-  const expenses = await fetchExpenses(userId, result.data);
+  const locale = getExplicitRequestLocale(req);
+  const expenses = await fetchExpenses(userId, result.data, locale);
   res.json(expenses);
 }
 
@@ -52,7 +54,8 @@ export async function getExpenseById(req: Request, res: Response) {
   const userId = getUserId(req);
   const id = getExpenseIdParam(req);
 
-  const expense = await fetchExpenseById(userId, id);
+  const locale = getExplicitRequestLocale(req);
+  const expense = await fetchExpenseById(userId, id, locale);
 
   if (!expense) {
     throw new AppError(404, "Expense not found");
@@ -70,7 +73,8 @@ export async function createExpense(req: Request, res: Response) {
       ? headerKey.trim()
       : input.idempotencyKey;
 
-  const expense = await addExpense(userId, input, idempotencyKey);
+  const locale = getExplicitRequestLocale(req);
+  const expense = await addExpense(userId, input, idempotencyKey, locale);
 
   res.status(201).json(expense);
 }
@@ -80,7 +84,8 @@ export async function editExpense(req: Request, res: Response) {
   const id = getExpenseIdParam(req);
   const input = req.body as UpdateExpenseInput;
 
-  const expense = await updateExpense(userId, id, input);
+  const locale = getExplicitRequestLocale(req);
+  const expense = await updateExpense(userId, id, input, locale);
 
   if (!expense) {
     throw new AppError(404, "Expense not found");

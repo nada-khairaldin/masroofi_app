@@ -1,3 +1,5 @@
+import type { BackendLocale } from "./locale.js";
+
 export type BudgetThresholdStatus =
   | "within_limit"
   | "approaching_limit"
@@ -29,9 +31,12 @@ export interface ThresholdEvaluation {
 export function evaluateThreshold(
   spent: number,
   limit: number | null | undefined,
-  entityName = "الميزانية",
+  entityName?: string,
   currencySymbol = "₪",
+  locale: BackendLocale = "en",
 ): ThresholdEvaluation {
+  const targetName = entityName ?? (locale === "ar" ? "الميزانية" : "Budget");
+
   if (limit === null || limit === undefined || limit <= 0) {
     return {
       percentage: null,
@@ -50,6 +55,9 @@ export function evaluateThreshold(
 
   if (rawPercentage >= 100) {
     const exceededAmount = Math.abs(remaining);
+    const formattedExceeded = exceededAmount.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+    });
     return {
       percentage,
       remaining,
@@ -57,11 +65,17 @@ export function evaluateThreshold(
       level: "danger",
       color: "red",
       isOverLimit: true,
-      message: `تم تجاوز ${entityName} بمقدار ${currencySymbol} ${exceededAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}`,
+      message:
+        locale === "ar"
+          ? `تم تجاوز ${targetName} بمقدار ${currencySymbol} ${formattedExceeded}`
+          : `${targetName} exceeded by ${currencySymbol} ${formattedExceeded}`,
     };
   }
 
   if (rawPercentage >= 95) {
+    const formattedRemaining = remaining.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+    });
     return {
       percentage,
       remaining,
@@ -69,11 +83,17 @@ export function evaluateThreshold(
       level: "danger",
       color: "red",
       isOverLimit: false,
-      message: `استهلكت ${percentage}% من ${entityName}، والمتبقي ${currencySymbol} ${remaining.toLocaleString("en-US", { minimumFractionDigits: 2 })} فقط (وضع حرج).`,
+      message:
+        locale === "ar"
+          ? `استهلكت ${percentage}% من ${targetName}، والمتبقي ${currencySymbol} ${formattedRemaining} فقط (وضع حرج).`
+          : `Used ${percentage}% of ${targetName}, only ${currencySymbol} ${formattedRemaining} left (critical).`,
     };
   }
 
   if (rawPercentage >= 85) {
+    const formattedRemaining = remaining.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+    });
     return {
       percentage,
       remaining,
@@ -81,7 +101,10 @@ export function evaluateThreshold(
       level: "warning",
       color: "yellow",
       isOverLimit: false,
-      message: `استهلكت ${percentage}% من ${entityName}، والمتبقي ${currencySymbol} ${remaining.toLocaleString("en-US", { minimumFractionDigits: 2 })} (قريب من السقف).`,
+      message:
+        locale === "ar"
+          ? `استهلكت ${percentage}% من ${targetName}، والمتبقي ${currencySymbol} ${formattedRemaining} (قريب من السقف).`
+          : `Used ${percentage}% of ${targetName}, ${currencySymbol} ${formattedRemaining} remaining (approaching limit).`,
     };
   }
 
