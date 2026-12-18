@@ -9,7 +9,7 @@
  * - Only static visual assets (icons, fonts, stylesheets) are cached for smooth app loading.
  */
 
-const CACHE_NAME = "masroofi-static-v1";
+const CACHE_NAME = "masroofi-static-v2";
 const STATIC_ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -111,7 +111,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request).catch(() => {
       return caches.match(request).then((cached) => {
-        return cached || new Response("غير متصل بالإنترنت", {
+        return cached || new Response("Offline — No internet connection", {
           status: 503,
           statusText: "Offline",
           headers: { "Content-Type": "text/plain; charset=utf-8" },
